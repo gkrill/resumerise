@@ -410,6 +410,10 @@ footer{border-top:1px solid var(--hair);padding:1.8rem 0 3rem;color:var(--t3);fo
     <div class="card is-hidden" id="scanCard">
       <span class="lbl">Scan job boards now</span>
       <p class="hint" style="margin-top:0">Reads your résumé to work out what kind of work you do, then asks 25 employers what they have open right now and ranks the results by how much of each posting your experience already covers. Only works where the page may reach other sites: on GitHub Pages it does, inside a Claude artifact it cannot, so this panel hides itself there.</p>
+      <div style="margin-top:.9rem">
+        <label class="lbl" for="scanLoc">Where you can work</label>
+        <input type="text" id="scanLoc" placeholder="e.g. New York — remote roles are always included">
+      </div>
       <div class="bar">
         <button class="btn btn-p" id="scanRun">Find roles that fit my résumé</button>
         <span id="scanMsg" class="hint" style="margin:0"></span>
@@ -1555,7 +1559,9 @@ const FAMILIES = {
   engineering:{resume:/\b(software|engineer|python|javascript|java\b|c\+\+|react|api|git\b)\b/i,
                titles:["engineer","developer","software"]}
 };
-const TOO_SENIOR = /\b(senior|sr\.?|staff|principal|lead|head|director|manager|vp|chief|architect|iii?|\biv\b)\b/i;
+// "Lead" means seniority in "Lead Engineer" and means marketing in "Lead
+// Generation Analyst", so it only counts when it is not followed by "gen".
+const TOO_SENIOR = /\b(senior|sr\.?|staff|principal|lead(?!\s+gen)|head of|director|manager|vp|vice president|chief|executive|architect|iii?|\biv\b)\b/i;
 const JUNIOR_HINT = /\b(intern|internship|associate|analyst|coordinator|entry|graduate|new grad|apprentice|assistant|\bi\b)\b/i;
 
 // Read the résumé for what kind of work it describes, rather than asking.
@@ -1581,8 +1587,26 @@ function htmlToText(h){
   return twice.replace(/ /g," ").replace(/\n{3,}/g,"\n\n").trim();
 }
 
+// "New York" should match "New York, NY", "NYC" and "US Remote", but not
+// "Bengaluru". Remote counts wherever you are.
+function placeMatches(loc, place){
+  const l = (loc||"").toLowerCase();
+  if(/\bremote\b|\banywhere\b/.test(l)) return true;
+  return place.some(p => l.includes(p));
+}
+function placeTerms(){
+  const raw = ($("scanLoc").value || "").trim().toLowerCase();
+  if(!raw) return null;
+  const out = [];
+  raw.split(/[,\/]| or /).forEach(x=>{ const v=x.trim(); if(v.length>1) out.push(v); });
+  if(out.some(p=>p.includes("new york")) && !out.includes("nyc")) out.push("nyc");
+  if(out.includes("nyc") && !out.some(p=>p.includes("new york"))) out.push("new york");
+  return out.length ? out : null;
+}
+
 async function scanBoards(){
   const btn=$("scanRun"), msg=$("scanMsg"), out=$("scanOut");
+  const place = placeTerms();
   const resume = $("resumeIn").value.trim();
   if(!resume){ msg.textContent="Add your résumé on step one first — the scan is built from it."; return; }
 
@@ -1590,7 +1614,9 @@ async function scanBoards(){
   if(!t.titles.length){ msg.textContent="Couldn't tell what kind of work your résumé describes. Set a target role on step two."; return; }
 
   btn.disabled=true; out.innerHTML="";
-  msg.textContent = "Looking for " + t.families.join(", ") + " roles across " + BOARDS.length + " employers…";
+  msg.textContent = "Looking for " + t.families.join(", ") + " roles" +
+    (place ? " in " + place.slice(0,2).join(" / ") + " or remote" : " anywhere") +
+    " across " + BOARDS.length + " employers…";
 
   // One call per board, without descriptions: small, and enough to filter titles.
   let reached=0, openTotal=0; const shortlist=[];
@@ -1608,7 +1634,10 @@ async function scanBoards(){
       const title=j.title||"";
       if(TOO_SENIOR.test(title)) return;
       if(!t.titles.some(w=>title.toLowerCase().includes(w))) return;
-      shortlist.push({token:res.token, id:j.id, title, location:((j.location||{}).name)||"",
+      const loc = ((j.location||{}).name)||"";
+      // A role in another country is not a match, however well the title fits.
+      if(place && !placeMatches(loc, place)) return;
+      shortlist.push({token:res.token, id:j.id, title, location:loc,
                       url:j.absolute_url||"", junior:JUNIOR_HINT.test(title)?1:0});
     });
   });
@@ -1617,8 +1646,21 @@ async function scanBoards(){
 
   // Entry-level-sounding titles first, then read the descriptions of the best
   // few and score them against the résumé properly.
-  shortlist.sort((a,b)=>b.junior-a.junior);
-  const deep = shortlist.slice(0,24);
+  // One employer with hundreds of openings would otherwise fill the list and
+  // hide everyone else, so take the best few from each in turn.
+  const byEmployer = new Map();
+  shortlist.forEach(j=>{
+    if(!byEmployer.has(j.token)) byEmployer.set(j.token, []);
+    byEmployer.get(j.token).push(j);
+  });
+  byEmployer.forEach(list => list.sort((a,b)=>b.junior-a.junior));
+  const deep = [];
+  for(let round=0; round<4 && deep.length<24; round++){
+    for(const list of byEmployer.values()){
+      if(list[round]) deep.push(list[round]);
+      if(deep.length>=24) break;
+    }
+  }
   msg.textContent = reached+" boards · "+openTotal+" roles open · reading "+deep.length+" descriptions…";
 
   await Promise.all(deep.map(async j=>{
@@ -1686,6 +1728,10 @@ $("to1").onclick = ()=>{
 $("run").onclick = analyze;
 $("to3").onclick = ()=>{ renderExport(); go(3); };
 $("to4").onclick = ()=>{
+  if(!$("scanLoc").value.trim()){
+    const m = $("resumeIn").value.match(/^\s*([A-Z][a-zA-Z .'-]+,\s*[A-Z]{2})\b/m);
+    if(m) $("scanLoc").value = m[1].trim();
+  }
   if(!$("liTitles").value.trim()) $("liTitles").value = $("roleIn").value.trim();
   if(!$("liLoc").value.trim()){
     const m = $("resumeIn").value.match(/^\s*([A-Z][a-zA-Z .'-]+,\s*[A-Z]{2})\b/m);
