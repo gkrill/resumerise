@@ -407,6 +407,16 @@ footer{border-top:1px solid var(--hair);padding:1.8rem 0 3rem;color:var(--t3);fo
       <b>Both postings we tested looked open and neither was.</b> One had closed two months earlier with the page still up. The other wanted graduates between December 2027 and June 2029, so a May 2027 graduate was never eligible. This runs those two checks, plus your skills against the requirements.
     </div>
 
+    <div class="card is-hidden" id="scanCard">
+      <span class="lbl">Scan job boards now</span>
+      <p class="hint" style="margin-top:0">Asks each employer's board what it has open at this moment, then loads a posting straight into the check below. Only works where the page is allowed to reach other sites — on GitHub Pages it is, inside a Claude artifact it is not, so this panel hides itself there.</p>
+      <div class="bar">
+        <button class="btn btn-s" id="scanRun">Scan for open roles</button>
+        <span id="scanMsg" class="hint" style="margin:0"></span>
+      </div>
+      <div id="scanOut"></div>
+    </div>
+
     <div class="card">
       <div class="row">
         <div>
@@ -1514,6 +1524,97 @@ function hsTitleOf(txt){
   return first.slice(0,90);
 }
 
+/* ============ live board scan ============
+   Greenhouse and Lever both answer browser requests (they send
+   access-control-allow-origin: *), so where the page is allowed to make
+   outbound requests it can ask the boards directly. A published Claude
+   artifact is not allowed to, and the whole panel stays hidden there. */
+
+const BOARDS = [
+  {name:"Databento", board:"greenhouse", token:"databento"},
+  {name:"Duolingo",  board:"greenhouse", token:"duolingo"},
+  {name:"Accordion", board:"greenhouse", token:"accordion"},
+  {name:"Eulerity",  board:"greenhouse", token:"eulerity"},
+  {name:"Dirac",     board:"greenhouse", token:"diracinc"}
+];
+const WANT = ["marketing analyst","marketing associate","marketing coordinator",
+              "product marketing","growth analyst","marketing specialist","marketing intern"];
+const TOO_SENIOR = /\b(senior|sr\.?|staff|principal|lead|head|director|manager|vp|chief|architect|iii?|iv)\b/i;
+
+// DOMParser never runs scripts, so this is a safe way to turn a board's HTML
+// description into the plain text the checker reads.
+function htmlToText(h){
+  const once = new DOMParser().parseFromString(String(h||""), "text/html").body.textContent || "";
+  const twice = new DOMParser().parseFromString(once, "text/html").body.textContent || once;
+  return twice.replace(/ /g," ").replace(/\n{3,}/g,"\n\n").trim();
+}
+
+async function scanBoards(){
+  const btn=$("scanRun"), msg=$("scanMsg"), out=$("scanOut");
+  btn.disabled=true; msg.textContent="Asking "+BOARDS.length+" boards…"; out.innerHTML="";
+  const hits=[]; let reached=0, open=0;
+
+  for(const b of BOARDS){
+    try{
+      const url = "https://boards-api.greenhouse.io/v1/boards/"+encodeURIComponent(b.token)+"/jobs?content=true";
+      const r = await fetch(url, {cache:"no-store"});
+      if(!r.ok) continue;
+      const data = await r.json();
+      reached++;
+      const jobs = Array.isArray(data.jobs) ? data.jobs : [];
+      open += jobs.length;
+      jobs.forEach(j=>{
+        const title=j.title||"";
+        if(TOO_SENIOR.test(title)) return;
+        if(!WANT.some(w=>title.toLowerCase().includes(w))) return;
+        hits.push({employer:b.name, title:title,
+                   location:((j.location||{}).name)||"",
+                   url:j.absolute_url||"", content:j.content||""});
+      });
+    }catch(e){ /* unreachable board, or this host may not make outbound requests */ }
+  }
+
+  btn.disabled=false;
+  if(!reached){
+    msg.textContent="Could not reach any board from here. Paste a posting below instead.";
+    return;
+  }
+  msg.textContent = reached+" of "+BOARDS.length+" boards answered · "+open+" roles open · "+hits.length+" match";
+
+  if(!hits.length){
+    const p=document.createElement("p"); p.className="hint";
+    p.textContent="Nothing matching is open at these employers right now. That is a real answer, not a failure — add more employers to widen it.";
+    out.appendChild(p); return;
+  }
+
+  const sheet=document.createElement("div"); sheet.className="sheet"; sheet.style.marginTop="1rem";
+  hits.forEach(h=>{
+    const row=document.createElement("div"); row.className="row";
+    const t=document.createElement("h3"); t.textContent=h.title;
+    const p=document.createElement("p"); p.textContent=[h.employer,h.location].filter(Boolean).join(" — ");
+    const bar=document.createElement("div"); bar.className="bar"; bar.style.marginTop=".6rem";
+    const use=document.createElement("button"); use.className="act"; use.textContent="Check this one";
+    use.onclick=()=>{
+      $("hsIn").value = h.title+"\n"+h.employer+" — "+h.location+"\n\n"+htmlToText(h.content);
+      $("hsSource").value = h.employer;
+      grow($("hsIn"));
+      if($("gradWhen").value.trim()){
+        renderCheck(checkPosting($("hsIn").value, $("gradWhen").value), h.title);
+      }else{
+        $("hsIn").scrollIntoView({behavior:"smooth",block:"center"});
+        toast("Add your graduation date, then Check this posting");
+      }
+    };
+    bar.appendChild(use);
+    if(h.url && h.url.startsWith("https://")){
+      const a=document.createElement("a"); a.className="act"; a.href=h.url; a.target="_blank";
+      a.rel="noopener"; a.textContent="Open the posting"; bar.appendChild(a);
+    }
+    row.append(t,p,bar); sheet.appendChild(row);
+  });
+  out.appendChild(sheet);
+}
+
 /* ============ wiring ============ */
 $("to1").onclick = ()=>{
   if(!$("resumeIn").value.trim()){ toast("Paste your résumé first"); return; }
@@ -1531,6 +1632,7 @@ $("to4").onclick = ()=>{
 };
 $("liRun").onclick = buildLinkedIn;
 $("to5").onclick = ()=> go(5);
+$("scanRun").onclick = scanBoards;
 $("hsRun").onclick = ()=>{
   const txt=$("hsIn").value.trim();
   const e=$("hsErr");
@@ -1815,6 +1917,16 @@ const EX_FACTS = `- The Riverbend Instagram went from about 400 followers to 1,1
 
 /* ============ init ============ */
 drawSteps();
+
+/* Show the live scan only where this page may reach other sites. One cheap
+   request answers that; on a host that forbids it, the panel never appears
+   rather than offering a button that cannot work. */
+(async function canReachOut(){
+  try{
+    const r = await fetch("https://boards-api.greenhouse.io/v1/boards/databento/jobs", {method:"GET", cache:"no-store"});
+    if(r.ok) $("scanCard").classList.remove("is-hidden");
+  }catch(e){ /* stays hidden */ }
+})();
 
 /* One orchestrated moment, once, on first load: a real weak bullet gets struck
    and replaced. It explains the product faster than a headline can, and it is
