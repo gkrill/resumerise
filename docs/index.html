@@ -78,7 +78,8 @@ footer{border-top:1px solid var(--hair);margin-top:3rem;padding:2rem 0 4rem;colo
   <p class="lede">An AI résumé optimizer that rewrites how your experience reads, and refuses to change what it says you did.</p>
   <p class="team">Gavin Krill · Fiona Elste · Ayari Orellana — AI &amp; Marketing Technologies, Fordham University</p>
   <a class="cta" href="https://claude.ai/artifact/Fom4U9xXcr9Z4tRqKMxQVd">Open the working app</a>
-  <p class="cta-note">Works in any browser. See “What your grader should expect” below before opening it.</p>
+  <p class="cta-note">Works in any browser. See “What your grader should expect” below before opening it.<br>
+  Source, skills and the weekly job sweep: <a href="https://github.com/gkrill/resumerise">github.com/gkrill/resumerise</a></p>
 </header>
 
 <main class="wrap">
@@ -192,6 +193,13 @@ footer{border-top:1px solid var(--hair);margin-top:3rem;padding:2rem 0 4rem;colo
   <p>The four skills are plain Markdown files that run inside Claude Code on our machines, so they can’t be opened from a link. Their contents are summarised above and the full files are included with our submission.</p>
 </section>
 
+<section id="openRoles" hidden>
+  <h2>Open roles, refreshed every Monday</h2>
+  <p id="orMeta" class="meta"></p>
+  <div class="sheet" id="orList"></div>
+  <p class="hint" id="orNote"></p>
+</section>
+
 <section>
   <h2>Honest limitations</h2>
   <ul>
@@ -210,5 +218,55 @@ footer{border-top:1px solid var(--hair);margin-top:3rem;padding:2rem 0 4rem;colo
   Not affiliated with LinkedIn or Google. It rewrites how you present your experience, never what your experience is.
 </footer>
 
+
+<script>
+/* The weekly Action rewrites matches.json; this renders whatever is in it.
+   On GitHub Pages the file is same-origin so the fetch succeeds. Inside a
+   published Claude artifact it cannot, and the section simply stays hidden —
+   which is the architecture point this project kept running into. */
+(async function openRoles(){
+  const sec = document.getElementById("openRoles");
+  let data;
+  try{
+    const r = await fetch("matches.json", {cache:"no-store"});
+    if(!r.ok) return;
+    data = await r.json();
+  }catch(e){ return; }
+  if(!data || !Array.isArray(data.matches)) return;
+
+  const list = document.getElementById("orList");
+  if(!data.matches.length){
+    const d=document.createElement("div"); d.className="row";
+    const h=document.createElement("h3"); h.textContent="Nothing matching is open right now";
+    const p=document.createElement("p");
+    p.textContent="The boards were reachable and had no role matching these titles and locations. That is a real answer, not a failure.";
+    d.append(h,p); list.appendChild(d);
+  }else{
+    data.matches.forEach(m=>{
+      const row=document.createElement("div"); row.className="row";
+      const h=document.createElement("h3");
+      const a=document.createElement("a");
+      a.textContent = m.title || "Untitled role";
+      if(typeof m.url === "string" && m.url.startsWith("https://")){ a.href = m.url; a.rel="noopener"; }
+      h.appendChild(a);
+      const p=document.createElement("p");
+      p.textContent = [m.employer, m.location].filter(Boolean).join(" — ");
+      row.append(h,p); list.appendChild(row);
+    });
+  }
+
+  const crit = (data.criteria && data.criteria.titles) ? data.criteria.titles.join(", ") : "";
+  document.getElementById("orMeta").textContent =
+    "Pulled " + (data.generated || "recently") + " from " + (data.employers_checked||0) +
+    " employer job boards" + (crit ? ", looking for: " + crit : "") + ".";
+
+  const errs = (data.errors||[]).length;
+  document.getElementById("orNote").textContent =
+    "Each role comes from the employer's own board, which lists what is open today — not from a search engine, whose job links are mostly dead." +
+    (errs ? " " + errs + " board(s) could not be read on this run." : "");
+
+  sec.hidden = false;
+})();
+</script>
 </body>
 </html>
