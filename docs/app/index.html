@@ -409,9 +409,9 @@ footer{border-top:1px solid var(--hair);padding:1.8rem 0 3rem;color:var(--t3);fo
 
     <div class="card is-hidden" id="scanCard">
       <span class="lbl">Scan job boards now</span>
-      <p class="hint" style="margin-top:0">Asks each employer's board what it has open at this moment, then loads a posting straight into the check below. Only works where the page is allowed to reach other sites — on GitHub Pages it is, inside a Claude artifact it is not, so this panel hides itself there.</p>
+      <p class="hint" style="margin-top:0">Reads your résumé to work out what kind of work you do, then asks 25 employers what they have open right now and ranks the results by how much of each posting your experience already covers. Only works where the page may reach other sites: on GitHub Pages it does, inside a Claude artifact it cannot, so this panel hides itself there.</p>
       <div class="bar">
-        <button class="btn btn-s" id="scanRun">Scan for open roles</button>
+        <button class="btn btn-p" id="scanRun">Find roles that fit my résumé</button>
         <span id="scanMsg" class="hint" style="margin:0"></span>
       </div>
       <div id="scanOut"></div>
@@ -1530,19 +1530,51 @@ function hsTitleOf(txt){
    outbound requests it can ask the boards directly. A published Claude
    artifact is not allowed to, and the whole panel stays hidden there. */
 
-const BOARDS = [
-  {name:"Databento", board:"greenhouse", token:"databento"},
-  {name:"Duolingo",  board:"greenhouse", token:"duolingo"},
-  {name:"Accordion", board:"greenhouse", token:"accordion"},
-  {name:"Eulerity",  board:"greenhouse", token:"eulerity"},
-  {name:"Dirac",     board:"greenhouse", token:"diracinc"}
-];
-const WANT = ["marketing analyst","marketing associate","marketing coordinator",
-              "product marketing","growth analyst","marketing specialist","marketing intern"];
-const TOO_SENIOR = /\b(senior|sr\.?|staff|principal|lead|head|director|manager|vp|chief|architect|iii?|iv)\b/i;
+const BOARDS = ["stripe","figma","airtable","robinhood","databricks","ramp","brex","gusto",
+  "asana","datadog","cloudflare","reddit","discord","instacart","affirm","chime","betterment",
+  "peloton","squarespace","glossier","duolingo","databento","accordion","eulerity","diracinc"];
 
-// DOMParser never runs scripts, so this is a safe way to turn a board's HTML
-// description into the plain text the checker reads.
+// Which kind of work a title describes. The résumé decides which of these we
+// look for, so a finance student and a designer get different scans from the
+// same button.
+const FAMILIES = {
+  marketing:  {resume:/\b(marketing|brand|campaign|social media|content|communications|seo|copywrit|advertis|public relations)\b/i,
+               titles:["marketing","brand","content","social","communications","campaign","growth","seo","creative"]},
+  analytics:  {resume:/\b(analytics|analyst|data|excel|sql|tableau|dashboard|insights|reporting|statistics)\b/i,
+               titles:["analyst","analytics","data","insights","business intelligence","reporting"]},
+  finance:    {resume:/\b(finance|financial|accounting|audit|treasury|fp&a|valuation|bookkeep)\b/i,
+               titles:["finance","financial","accounting","treasury","fp&a"]},
+  product:    {resume:/\b(product manage|roadmap|user research|product marketing|requirements)\b/i,
+               titles:["product manager","product marketing","associate product"]},
+  design:     {resume:/\b(design|figma|adobe|illustrator|photoshop|ux|ui|canva|typography)\b/i,
+               titles:["designer","design","ux","ui"]},
+  operations: {resume:/\b(operations|logistics|coordinat|scheduling|process improvement|project manage)\b/i,
+               titles:["operations","coordinator","program","project"]},
+  sales:      {resume:/\b(sales|account manage|business development|client|customer success|quota)\b/i,
+               titles:["sales","account executive","business development","partnerships","customer success"]},
+  engineering:{resume:/\b(software|engineer|python|javascript|java\b|c\+\+|react|api|git\b)\b/i,
+               titles:["engineer","developer","software"]}
+};
+const TOO_SENIOR = /\b(senior|sr\.?|staff|principal|lead|head|director|manager|vp|chief|architect|iii?|\biv\b)\b/i;
+const JUNIOR_HINT = /\b(intern|internship|associate|analyst|coordinator|entry|graduate|new grad|apprentice|assistant|\bi\b)\b/i;
+
+// Read the résumé for what kind of work it describes, rather than asking.
+function targetsFromResume(){
+  const text = ($("resumeIn").value + "\n" + $("factsIn").value + "\n" + $("roleIn").value);
+  const picked = [], titles = new Set();
+  for(const [name, f] of Object.entries(FAMILIES)){
+    const hits = (text.match(new RegExp(f.resume, "gi")) || []).length;
+    if(hits) picked.push({name, hits});
+  }
+  picked.sort((a,b)=>b.hits-a.hits);
+  const top = picked.slice(0,3);
+  top.forEach(p => FAMILIES[p.name].titles.forEach(t=>titles.add(t)));
+  // whatever they typed as a target role counts too
+  const role = $("roleIn").value.trim().toLowerCase();
+  if(role) role.split(/[,/]/).forEach(r=>{ const v=r.trim(); if(v.length>3) titles.add(v); });
+  return {families: top.map(p=>p.name), titles:[...titles]};
+}
+
 function htmlToText(h){
   const once = new DOMParser().parseFromString(String(h||""), "text/html").body.textContent || "";
   const twice = new DOMParser().parseFromString(once, "text/html").body.textContent || once;
@@ -1551,66 +1583,97 @@ function htmlToText(h){
 
 async function scanBoards(){
   const btn=$("scanRun"), msg=$("scanMsg"), out=$("scanOut");
-  btn.disabled=true; msg.textContent="Asking "+BOARDS.length+" boards…"; out.innerHTML="";
-  const hits=[]; let reached=0, open=0;
+  const resume = $("resumeIn").value.trim();
+  if(!resume){ msg.textContent="Add your résumé on step one first — the scan is built from it."; return; }
 
-  for(const b of BOARDS){
+  const t = targetsFromResume();
+  if(!t.titles.length){ msg.textContent="Couldn't tell what kind of work your résumé describes. Set a target role on step two."; return; }
+
+  btn.disabled=true; out.innerHTML="";
+  msg.textContent = "Looking for " + t.families.join(", ") + " roles across " + BOARDS.length + " employers…";
+
+  // One call per board, without descriptions: small, and enough to filter titles.
+  let reached=0, openTotal=0; const shortlist=[];
+  const results = await Promise.all(BOARDS.map(async token=>{
     try{
-      const url = "https://boards-api.greenhouse.io/v1/boards/"+encodeURIComponent(b.token)+"/jobs?content=true";
-      const r = await fetch(url, {cache:"no-store"});
-      if(!r.ok) continue;
-      const data = await r.json();
-      reached++;
-      const jobs = Array.isArray(data.jobs) ? data.jobs : [];
-      open += jobs.length;
-      jobs.forEach(j=>{
-        const title=j.title||"";
-        if(TOO_SENIOR.test(title)) return;
-        if(!WANT.some(w=>title.toLowerCase().includes(w))) return;
-        hits.push({employer:b.name, title:title,
-                   location:((j.location||{}).name)||"",
-                   url:j.absolute_url||"", content:j.content||""});
-      });
-    }catch(e){ /* unreachable board, or this host may not make outbound requests */ }
-  }
+      const r = await fetch("https://boards-api.greenhouse.io/v1/boards/"+token+"/jobs", {cache:"no-store"});
+      if(!r.ok) return null;
+      return {token, jobs:(await r.json()).jobs || []};
+    }catch(e){ return null; }
+  }));
+  results.forEach(res=>{
+    if(!res) return;
+    reached++; openTotal += res.jobs.length;
+    res.jobs.forEach(j=>{
+      const title=j.title||"";
+      if(TOO_SENIOR.test(title)) return;
+      if(!t.titles.some(w=>title.toLowerCase().includes(w))) return;
+      shortlist.push({token:res.token, id:j.id, title, location:((j.location||{}).name)||"",
+                      url:j.absolute_url||"", junior:JUNIOR_HINT.test(title)?1:0});
+    });
+  });
 
+  if(!reached){ btn.disabled=false; msg.textContent="Couldn't reach any board from here. Paste a posting below instead."; return; }
+
+  // Entry-level-sounding titles first, then read the descriptions of the best
+  // few and score them against the résumé properly.
+  shortlist.sort((a,b)=>b.junior-a.junior);
+  const deep = shortlist.slice(0,24);
+  msg.textContent = reached+" boards · "+openTotal+" roles open · reading "+deep.length+" descriptions…";
+
+  await Promise.all(deep.map(async j=>{
+    try{
+      const r = await fetch("https://boards-api.greenhouse.io/v1/boards/"+j.token+"/jobs/"+j.id, {cache:"no-store"});
+      if(!r.ok) return;
+      j.content = htmlToText((await r.json()).content || "");
+      const g = keywordGap(j.content, resume);
+      const total = g.hit.length + g.miss.length;
+      j.fit = total ? Math.round(g.hit.length/total*100) : 0;
+      j.have = g.hit.slice(0,6); j.lack = g.miss.slice(0,6);
+    }catch(e){ /* skip this one */ }
+  }));
+
+  const scored = deep.filter(j=>j.content).sort((a,b)=>(b.fit||0)-(a.fit||0));
   btn.disabled=false;
-  if(!reached){
-    msg.textContent="Could not reach any board from here. Paste a posting below instead.";
-    return;
-  }
-  msg.textContent = reached+" of "+BOARDS.length+" boards answered · "+open+" roles open · "+hits.length+" match";
+  msg.textContent = reached+" of "+BOARDS.length+" boards answered · "+openTotal+
+    " roles open · "+shortlist.length+" in your field · showing the "+Math.min(scored.length,12)+" closest to your résumé";
 
-  if(!hits.length){
+  if(!scored.length){
     const p=document.createElement("p"); p.className="hint";
-    p.textContent="Nothing matching is open at these employers right now. That is a real answer, not a failure — add more employers to widen it.";
+    p.textContent="Nothing in your field is open at these employers right now. That is a real answer — the list of boards is in the page source if you want to widen it.";
     out.appendChild(p); return;
   }
 
   const sheet=document.createElement("div"); sheet.className="sheet"; sheet.style.marginTop="1rem";
-  hits.forEach(h=>{
+  scored.slice(0,12).forEach(j=>{
     const row=document.createElement("div"); row.className="row";
-    const t=document.createElement("h3"); t.textContent=h.title;
-    const p=document.createElement("p"); p.textContent=[h.employer,h.location].filter(Boolean).join(" — ");
-    const bar=document.createElement("div"); bar.className="bar"; bar.style.marginTop=".6rem";
+    const h=document.createElement("h3"); h.textContent=j.title;
+    const sub=document.createElement("p");
+    sub.textContent = [j.token, j.location, (j.fit||0)+"% of what it asks for is already on your résumé"]
+      .filter(Boolean).join(" — ");
+    row.append(h,sub);
+
+    if(j.have.length || j.lack.length){
+      const ch=document.createElement("div"); ch.className="chips"; ch.style.marginTop=".5rem";
+      j.have.forEach(x=>{const e=document.createElement("span");e.className="chip hit";e.textContent=x;ch.appendChild(e);});
+      j.lack.forEach(x=>{const e=document.createElement("span");e.className="chip miss";e.textContent=x;ch.appendChild(e);});
+      row.appendChild(ch);
+    }
+
+    const bar=document.createElement("div"); bar.className="bar"; bar.style.marginTop=".7rem";
     const use=document.createElement("button"); use.className="act"; use.textContent="Check this one";
     use.onclick=()=>{
-      $("hsIn").value = h.title+"\n"+h.employer+" — "+h.location+"\n\n"+htmlToText(h.content);
-      $("hsSource").value = h.employer;
-      grow($("hsIn"));
-      if($("gradWhen").value.trim()){
-        renderCheck(checkPosting($("hsIn").value, $("gradWhen").value), h.title);
-      }else{
-        $("hsIn").scrollIntoView({behavior:"smooth",block:"center"});
-        toast("Add your graduation date, then Check this posting");
-      }
+      $("hsIn").value = j.title+"\n"+j.token+" — "+j.location+"\n\n"+j.content;
+      $("hsSource").value = j.token; grow($("hsIn"));
+      if($("gradWhen").value.trim()) renderCheck(checkPosting($("hsIn").value, $("gradWhen").value), j.title);
+      else { $("hsIn").scrollIntoView({behavior:"smooth",block:"center"}); toast("Add your graduation date, then Check this posting"); }
     };
     bar.appendChild(use);
-    if(h.url && h.url.startsWith("https://")){
-      const a=document.createElement("a"); a.className="act"; a.href=h.url; a.target="_blank";
+    if(j.url && j.url.startsWith("https://")){
+      const a=document.createElement("a"); a.className="act"; a.href=j.url; a.target="_blank";
       a.rel="noopener"; a.textContent="Open the posting"; bar.appendChild(a);
     }
-    row.append(t,p,bar); sheet.appendChild(row);
+    row.appendChild(bar); sheet.appendChild(row);
   });
   out.appendChild(sheet);
 }
