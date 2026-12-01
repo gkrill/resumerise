@@ -171,6 +171,18 @@ footer{border-top:1px solid var(--hair);margin-top:3rem;padding:2rem 0 4rem;colo
 </section>
 
 <section>
+  <h2>Finding jobs from the résumé, live</h2>
+  <p>The last piece reads the résumé to work out what kind of work it describes — marketing, analytics, finance, product, design, operations, sales or engineering — and then asks twenty-five employers what they have open at that moment. A marketing student and an accounting student get different scans from the same button.</p>
+  <p>It drops anything senior, keeps anything in the chosen city or remote, reads the full descriptions of the best couple of dozen, and ranks them by how much of each posting the résumé already covers. Clicking one loads it into the deadline and eligibility check.</p>
+  <p><b>This works on GitHub Pages and cannot work in the Claude artifact</b>, which is the clearest demonstration of the boundary we kept meeting. The same file is published in both places; the scan panel checks whether it is allowed to reach other sites and hides itself where it is not, rather than offering a button that would fail.</p>
+
+  <h3>What testing it against real boards changed</h3>
+  <p>The first version ran correctly and produced a useless list. Sorting only by how junior a title sounded meant Stripe, with 769 openings, filled every slot and hid the other twenty-four employers — and with no location filter, a New York student was shown roles in Bengaluru, Mexico City and Singapore.</p>
+  <p>Rotating through employers took the shortlist from one company to sixteen. Adding a location filter took 210 title matches down to 85 that match title <i>and</i> place. A narrower list of genuinely applicable roles is the point.</p>
+  <p>Worth separating from the earlier failures: this one was not a crash. Every request succeeded, 4,149 roles were read, and the output was still worthless. "It worked and the results were useless" is a different failure from "it broke", and only reading the actual output catches it.</p>
+</section>
+
+<section>
   <h2>Who does what</h2>
   <table>
     <tr><th>ResumeRise does</th><th>The person does</th></tr>
