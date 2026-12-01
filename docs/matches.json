@@ -1,0 +1,36 @@
+{
+  "generated": "2026-12-01 03:29 UTC",
+  "criteria": {
+    "titles": [
+      "marketing analyst",
+      "marketing associate",
+      "growth analyst",
+      "marketing coordinator",
+      "product marketing",
+      "marketing specialist"
+    ],
+    "locations": [
+      "new york",
+      "nyc",
+      "remote"
+    ]
+  },
+  "employers_checked": 5,
+  "matches": [
+    {
+      "title": "Product Marketing Specialist",
+      "location": "Remote / San Francisco / New York / Salt Lake City",
+      "url": "https://job-boards.greenhouse.io/databento/jobs/7559249",
+      "updated": "2026-11-13T11:52:31-05:00",
+      "employer": "Databento"
+    },
+    {
+      "title": "Product Marketing Intern - AI & Automation",
+      "location": "New York, NY",
+      "url": "https://job-boards.greenhouse.io/eulerity/jobs/4722805006",
+      "updated": "2026-11-04T17:10:05-05:00",
+      "employer": "Eulerity"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumeRise — Project</title>
+<style>
+:root{
+  --page:#E0E0E6; --card:#FFFFFF; --field:#F2F2F5;
+  --t:#1D1D1F; --t2:#4E4E53; --t3:#636368; --hair:#D2D2D7;
+  --blue:#0071E3; --green:#1D7F3E; --amber:#9A5B00; --amber-wash:#FFF4E0; --red:#C9252D;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--page);color:var(--t);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;
+  font-size:1.0625rem;line-height:1.55;letter-spacing:-.012em;-webkit-font-smoothing:antialiased}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.5rem}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+
+header{padding:4.5rem 0 2.5rem}
+h1{font-size:clamp(2.4rem,6vw,3.6rem);font-weight:600;letter-spacing:-.024em;line-height:1.05;margin:0 0 1rem}
+.lede{font-size:1.35rem;color:var(--t2);line-height:1.38;letter-spacing:-.014em;margin:0 0 1.6rem;max-width:34ch}
+.team{font-size:.95rem;color:var(--t3)}
+.cta{display:inline-flex;align-items:center;gap:.5rem;background:var(--blue);color:#fff;
+  text-decoration:none;font-weight:500;padding:.8rem 1.6rem;border-radius:980px;margin-top:1.6rem;
+  transition:background .15s,transform .1s}
+.cta:hover{background:#0077ED}
+.cta:active{transform:scale(.97)}
+.cta-note{font-size:.85rem;color:var(--t3);margin:.7rem 0 0}
+
+section{margin:0 0 2.5rem}
+h2{font-size:1.9rem;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:3rem 0 1rem}
+h3{font-size:1.15rem;font-weight:600;letter-spacing:-.014em;margin:1.6rem 0 .5rem}
+p{margin:0 0 1rem;max-width:62ch}
+.card{background:var(--card);border-radius:var(--r);padding:1.75rem;margin:0 0 1rem}
+.card:last-child{margin-bottom:0}
+.sheet{background:var(--card);border-radius:var(--r);overflow:hidden;margin:1rem 0}
+.sheet .row{padding:1.4rem 1.6rem}
+.sheet .row + .row{box-shadow:inset 0 1px 0 var(--hair)}
+.row h3{margin:0 0 .35rem;font-size:1.05rem}
+.row p{margin:0;font-size:.95rem;color:var(--t2);max-width:60ch}
+.meta{font-size:.82rem;color:var(--t3);margin-top:.45rem;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:.76rem;font-weight:600;padding:.15rem .6rem;border-radius:980px;
+  background:var(--field);color:var(--t2);margin-left:.4rem;vertical-align:middle}
+.rule{background:var(--card);border-radius:var(--r);padding:1.75rem;margin:1rem 0}
+.rule .big{font-size:1.3rem;font-weight:500;letter-spacing:-.016em;line-height:1.35;margin:0 0 .9rem}
+.flag{background:var(--amber-wash);border-radius:12px;padding:1rem 1.15rem;margin:1rem 0;
+  font-size:.95rem;color:var(--amber);line-height:1.45}
+.flag b{display:block;font-size:.8rem;font-weight:700;margin-bottom:.25rem}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--hair);
+  border-radius:14px;overflow:hidden;margin:1rem 0}
+@media(max-width:620px){.ba{grid-template-columns:1fr}}
+.ba div{background:var(--card);padding:1.2rem 1.3rem}
+.ba .lbl{font-size:.76rem;color:var(--t3);margin-bottom:.4rem}
+.ba .txt{font-size:1rem;line-height:1.45}
+.ba .was .txt{color:var(--t3)}
+ul{margin:0 0 1rem;padding-left:1.2rem;max-width:62ch}
+li{margin-bottom:.45rem;color:var(--t2)}
+li b{color:var(--t)}
+table{width:100%;border-collapse:collapse;font-size:.95rem;margin:1rem 0}
+th{text-align:left;font-size:.8rem;color:var(--t3);font-weight:600;padding:0 1rem .6rem 0;
+  border-bottom:1px solid var(--hair)}
+td{padding:.8rem 1rem .8rem 0;border-bottom:1px solid var(--hair);color:var(--t2);vertical-align:top}
+td b{color:var(--t)}
+code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.88em;letter-spacing:0;
+  background:var(--field);padding:.1rem .35rem;border-radius:5px}
+footer{border-top:1px solid var(--hair);margin-top:3rem;padding:2rem 0 4rem;color:var(--t3);font-size:.85rem}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <h1>ResumeRise</h1>
+  <p class="lede">An AI résumé optimizer that rewrites how your experience reads, and refuses to change what it says you did.</p>
+  <p class="team">Gavin Krill · Fiona Elste · Ayari Orellana — AI &amp; Marketing Technologies, Fordham University</p>
+  <a class="cta" href="https://claude.ai/artifact/Fom4U9xXcr9Z4tRqKMxQVd">Open the working app</a>
+  <p class="cta-note">Works in any browser. See “What your grader should expect” below before opening it.</p>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2>The problem</h2>
+  <p>Plenty of students are qualified and still don’t get interviews, because a résumé is a marketing document and nobody taught them to write one. The experience is real; the presentation buries it.</p>
+  <p>Generic AI makes this worse. Ask a chatbot to “improve my résumé” and it returns polished, confident sentences containing numbers you never gave it. That version reads well and falls apart in the interview — or after the offer.</p>
+</section>
+
+<section>
+  <h2>The rule the whole system is built on</h2>
+  <div class="rule">
+    <p class="big">No fact reaches a résumé unless it came from your original résumé, your verified facts sheet, or you.</p>
+    <p>Rewriting is encouraged: stronger verbs, cutting filler, leading with the result, using the posting’s vocabulary. That’s translation. Adding substance that wasn’t there is not.</p>
+    <p>When a bullet would be stronger with a number the system doesn’t have, it does <b>not</b> write <code>increased sales by X%</code>. It writes the bullet without the number and asks a specific question, with a box to answer it. Placeholders are banned outright because people ship them.</p>
+  </div>
+
+  <div class="ba">
+    <div class="was"><div class="lbl">What the student wrote</div><div class="txt">Responsible for managing social media accounts</div></div>
+    <div><div class="lbl">What ResumeRise proposes</div><div class="txt">Grew the chapter Instagram from 400 to 1,100 followers in eight months</div></div>
+  </div>
+  <p class="meta">The numbers came from the student’s facts sheet, not from the model. Without them, the rewrite ships without the figure and the system asks for it.</p>
+</section>
+
+<section>
+  <h2>What we built</h2>
+  <p>Two halves: a working web app anyone can open, and four skills that run inside Claude Code and do the deeper work.</p>
+
+  <h3>The app</h3>
+  <p>Five steps — résumé in, target job, review every change, export, move it onto LinkedIn. Accepts PDF and Word as well as pasted text, reading both in the browser so the file is never uploaded. Reviews happen one bullet at a time: your version beside the suggestion, with accept, edit or reject on each. On a phone you can swipe a card right to accept or left to reject.</p>
+
+  <h3>The skills</h3>
+  <div class="sheet">
+    <div class="row">
+      <h3><code>resumerise</code><span class="pill">198 lines · 5 references</span></h3>
+      <p>The seven-step workflow: intake, verified facts sheet, gap diagnosis, bullet-by-bullet rewrite, human review, assembly, change log. Carries the ATS rules, the bullet patterns and the evidence rules.</p>
+    </div>
+    <div class="row">
+      <h3><code>resumerise-linkedin</code><span class="pill">126 lines · 3 references</span></h3>
+      <p>Converts an approved résumé into profile content and tunes the fields LinkedIn’s matching actually reads, then simulates the recruiter searches that should surface you.</p>
+    </div>
+    <div class="row">
+      <h3><code>resumerise-hunt</code><span class="pill">157 lines · 2 references</span></h3>
+      <p>Searches for real openings, opens every posting to confirm it’s live, sorts them into apply, stretch and pass, and tailors a résumé per match.</p>
+    </div>
+    <div class="row">
+      <h3><code>resumerise-design</code><span class="pill">160 lines · 2 references · 1 script</span></h3>
+      <p>Restyles the app without breaking it. Ships a verifier that checks the script still parses, every element the code looks up still exists, and no id is duplicated.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>What we got wrong, and learned from</h2>
+
+  <h3>LinkedIn can’t do what we promised</h3>
+  <p>Our early deck said we’d pull job descriptions from LinkedIn to improve tailoring. We connected it and found the available connector, LinkedIn Hiring Pro, is an <b>employer</b> tool with one function: publishing a job ad. It can’t read a profile, fetch a posting, or push a résumé anywhere.</p>
+  <p>No public LinkedIn API does those things, and a Premium subscription doesn’t change it — Premium unlocks features inside LinkedIn’s own app, not programmatic access. So we redesigned around the mechanism that actually drives recommendations: your <b>profile</b>. LinkedIn has never seen your résumé; it reads your headline, skills, titles and Open to Work settings. The app now generates those, and you paste them in.</p>
+
+  <h3>A published page can’t search the web</h3>
+  <p>We wanted the app itself to find jobs. It can’t: a published page runs under a security policy that blocks requests to other sites entirely. The same capability works fine in Claude Code, which is why job hunting is a skill rather than a button. Where code runs turned out to matter as much as what it does.</p>
+  <p>The workable pattern is to search at <b>build time</b> rather than at page load: the skill searches and verifies, and the results are written into the page as data. That is the same idea as a statically generated website, and it carries the same caveat — the list is only true as of the day it was generated, so it has to be dated on screen.</p>
+
+  <h3>Search results are not evidence a job exists</h3>
+  <p>We wanted the app to find jobs. Since a published page can’t search, we built the search as a skill and ran it for a real target: marketing analyst, New York, full-time, graduating May 2027.</p>
+  <p>We opened <b>thirteen postings</b> from search results. Not one was both open and applicable.</p>
+  <table>
+    <tr><th>What happened</th><th>How many</th><th>Example</th></tr>
+    <tr><td><b>Gone from the employer’s own board</b></td><td>5</td><td>The job ID no longer appears in the board’s list of open roles. Databento’s board calls itself “the full updated list of open positions today”.</td></tr>
+    <tr><td><b>Closed or expired</b></td><td>4</td><td>Estée Lauder: “Sorry, this position has been filled.” Morgan Stanley: applications due 25 Sept 2026.</td></tr>
+    <tr><td><b>Unreadable</b></td><td>4</td><td>Goldman Sachs returns 403 to automated requests. JPMorgan’s programme URL redirects to a generic careers page.</td></tr>
+    <tr><td><b>Wrong level</b></td><td>4</td><td>“At least 2 years”, “2–5 years”, “4+ years” — entry-level search terms, mid-level postings.</td></tr>
+  </table>
+  <p>A student working from raw search results would have written thirteen tailored applications into a void, and every one of those pages looked perfectly healthy.</p>
+
+  <h3>The fix: search for employers, then read their boards</h3>
+  <p>The cause is mechanical. A search engine indexes a job page when it is posted and is slow to notice when it comes down. A board index is regenerated from what is open right now.</p>
+  <p>So we changed the method: treat a search result as a pointer to an <b>employer</b>, strip the URL back to the board root, fetch the index, and take job IDs from there. We tested the contrast on one company — four job IDs from search results returned nothing, while an ID taken from the same company’s current index returned a full posting with a salary range and a working application form.</p>
+
+  <h3>What the real run actually found</h3>
+  <p>One possible match, and a diagnosis worth more than the list: <b>the 2027 full-time cycle had already closed.</b> Large employers recruit for May-2027 starts during autumn 2026 — Morgan Stanley closed 25 September, Santander 28 October, BNY’s listing 22 October. Searching in December is late, and no change to the search terms fixes that.</p>
+  <p>The one lead was BNY’s 2027 Analyst Programme, whose stated eligibility is “current undergraduate students graduating by December 2026–May 2027” — exactly the right window. Its own board renders through JavaScript, so whether a marketing role is listed has to be checked by hand.</p>
+  <p>That is the output we would want from a job tool: one honest lead, nine dead ends named with their reasons, and the structural explanation that the calendar, not the candidate, was the problem.</p>
+
+  <h3>A one-character typo took the whole app down</h3>
+  <p>A single unbalanced parenthesis in one function stopped the entire script from parsing, so every button on every screen died at once — including ones nowhere near the change. It looked fine and did nothing.</p>
+  <p>That’s why <code>resumerise-design</code> ships a verifier. It later caught a second real bug: a new element given an id another element already had, which silently broke the first one.</p>
+</section>
+
+<section>
+  <h2>Who does what</h2>
+  <table>
+    <tr><th>ResumeRise does</th><th>The person does</th></tr>
+    <tr><td>Read the résumé and the target job</td><td>Supply both, and the career goal</td></tr>
+    <tr><td>Find the gaps between them</td><td>Confirm which gaps are real</td></tr>
+    <tr><td>Rewrite bullets, factually</td><td><b>Accept, edit or reject each one</b></td></tr>
+    <tr><td>Flag missing evidence</td><td>Provide the real numbers, or drop the claim</td></tr>
+    <tr><td>Log every change and its source</td><td>Send the application</td></tr>
+  </table>
+  <p>The system proposes. The person decides. Nothing is exported that hasn’t been reviewed line by line.</p>
+</section>
+
+<section>
+  <h2>What your grader should expect</h2>
+  <div class="flag">
+    <b>Before you open the app</b>
+    The AI rewriting runs on the viewer’s side, using their own Claude access. If you’re signed in to Claude, you’ll see a one-time permission prompt — approve it and the live rewriting works. If you’re not signed in, the page falls back to a local check that still finds weak openers, missing numbers, filler and keyword gaps. The indicator in the top-right always says which mode you’re in.
+  </div>
+  <p>Everything else works for everyone, signed in or not: PDF and Word import, bullet parsing, the keyword gap check against a job posting, skills extraction, the recruiter search test, export and download. Press <b>Load an example</b> on the first screen to see the whole flow without typing anything.</p>
+  <p>The four skills are plain Markdown files that run inside Claude Code on our machines, so they can’t be opened from a link. Their contents are summarised above and the full files are included with our submission.</p>
+</section>
+
+<section>
+  <h2>Honest limitations</h2>
+  <ul>
+    <li><b>A scanned PDF won’t work.</b> A photo of a résumé has no text layer; the app says so rather than failing silently.</li>
+    <li><b>Two-column PDF layouts</b> can scramble on import, because a PDF stores positioned glyphs rather than lines.</li>
+    <li><b>Nothing writes to LinkedIn.</b> Every generated field has a Copy button because pasting is the only path that exists.</li>
+    <li><b>The app can’t find jobs.</b> That runs in Claude Code, not in the page.</li>
+    <li><b>It can’t verify your claims.</b> It can only refuse to invent new ones. If you give it a number that isn’t true, it will use it.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="wrap">
+  ResumeRise — a student project for AI &amp; Marketing Technologies, Fordham University.
+  Not affiliated with LinkedIn or Google. It rewrites how you present your experience, never what your experience is.
+</footer>
+
+</body>
+</html>

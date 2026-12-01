@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: modernize-full-restyle
+expected_outcome: |
+  The page is restyled with a coherent new visual direction - a new palette,
+  type treatment and density applied consistently, not just a hue swap. The
+  app still works: the inline script parses, and every element id the script
+  looks up is still present in the markup. The reply names the direction
+  chosen and gives the new palette as hex values rather than describing it
+  vaguely as "more modern".
+
+context:
+  scaffold_script: place-files.sh

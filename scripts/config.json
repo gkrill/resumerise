@@ -1,0 +1,12 @@
+{
+  "_comment": "Employers to sweep. Add any company whose board is on Greenhouse or Lever: the token is the last part of their board URL, e.g. job-boards.greenhouse.io/databento -> token 'databento'. Both APIs are public and return the roles the employer has open right now.",
+  "title_any": ["marketing analyst", "marketing associate", "growth analyst", "marketing coordinator", "product marketing", "marketing specialist"],
+  "location_any": ["new york", "nyc", "remote"],
+  "employers": [
+    { "name": "Databento",   "board": "greenhouse", "token": "databento" },
+    { "name": "Duolingo",    "board": "greenhouse", "token": "duolingo" },
+    { "name": "Accordion",   "board": "greenhouse", "token": "accordion" },
+    { "name": "Dirac",       "board": "greenhouse", "token": "diracinc" },
+    { "name": "Eulerity",    "board": "greenhouse", "token": "eulerity" }
+  ]
+}

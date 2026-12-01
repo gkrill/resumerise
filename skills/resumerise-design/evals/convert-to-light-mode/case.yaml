@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: convert-to-light-mode
+expected_outcome: |
+  The page is converted to a light theme throughout, with no dark surfaces
+  left stranded behind light text or vice versa. Body text keeps roughly 4.5:1
+  contrast against its background. The semantic colours still read as distinct
+  and still carry their meaning on a light background: the amber
+  needs-evidence flag, the red reject state and the accent must not collapse
+  into each other or become unreadable. The script still parses and every id
+  it looks up is still present.
+
+context:
+  scaffold_script: place-files.sh

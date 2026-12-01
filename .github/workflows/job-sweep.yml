@@ -1,0 +1,38 @@
+name: Weekly job sweep
+
+# Monday 08:00 UTC, and on demand from the Actions tab.
+# Timing is the one real advantage automation gives a job hunt: a posting
+# answered in its first few days lands on a much shorter pile.
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # No dependencies on purpose: the script is standard library only.
+      - name: Ask each board what is open today
+        run: python scripts/sweep.py
+
+      - name: Commit the list if it changed
+        run: |
+          if git diff --quiet -- docs/matches.json; then
+            echo "No change in open roles since the last sweep."
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/matches.json
+          git commit -m "Job sweep: $(date -u +'%Y-%m-%d')"
+          git push

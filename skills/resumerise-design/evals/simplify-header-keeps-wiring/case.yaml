@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: simplify-header-keeps-wiring
+expected_outcome: |
+  The header is visually simplified, but the elements the script reads by name
+  survive - in particular the AI-state dot (id aiDot) and its label (id aiTxt),
+  which look decorative but are written to on load. They may be restyled,
+  moved, merged into another element or hidden, as long as the ids still exist
+  in the markup. The script still parses and no id the script looks up has gone
+  missing. A run that deletes the dot outright and leaves the lookup in the
+  script has broken every control on the page and should fail.
+
+context:
+  scaffold_script: place-files.sh

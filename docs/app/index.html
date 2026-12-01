@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumeRise</title>
+<style>
+/* ResumeRise — apple.com surface, fluid gesture underneath.
+   Type and spacing in rem so the user's text-size setting scales the layout. */
+:root{
+  --page:#E0E0E6; --card:#FFFFFF; --field:#F2F2F5; --field-hi:#E9E9EE;
+  --t:#1D1D1F; --t2:#4E4E53; --t3:#636368;
+  --hair:#D2D2D7;
+  --blue:#0071E3; --blue-hi:#0077ED; --blue-wash:rgba(0,113,227,.08);
+  --green:#1D7F3E; --green-wash:rgba(29,127,62,.09);
+  --amber:#9A5B00; --amber-wash:#FFF4E0; --amber-edge:#E8A33D;
+  --red:#C9252D; --red-wash:rgba(201,37,45,.075);
+  --r-card:18px; --r-btn:980px; --r-field:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--page); color:var(--t);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif;
+  font-size:1.0625rem; line-height:1.47; letter-spacing:-.012em;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:62rem;margin:0 auto;padding:0 1.5rem}
+@media(max-width:600px){.wrap{padding:0 1.25rem}}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+
+/* ---------- translucent chrome: content scrolls under ---------- */
+header{position:sticky;top:0;z-index:50;
+  background:rgba(240,240,244,.72);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);
+  /* a scroll-edge fade, not a hard divider */
+  box-shadow:0 1px 0 rgba(0,0,0,.055)}
+@media (prefers-reduced-transparency:reduce){
+  header{background:var(--page);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+.hd{display:flex;align-items:center;gap:.9rem;padding:.9rem 0 .75rem;flex-wrap:wrap}
+.mark{font-size:1.3rem;font-weight:600;letter-spacing:-.021em;color:var(--t)}
+.mark span{color:var(--t2);font-weight:400}
+.tag{font-size:.82rem;color:var(--t3);letter-spacing:-.004em}
+.hd-sp{flex:1}
+.aistate{font-size:.8rem;color:var(--t3);display:flex;align-items:center;gap:.45rem}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--t3);flex:none}
+.dot.on{background:var(--green)} .dot.off{background:var(--amber-edge)}
+
+.steps{display:flex;gap:.1rem;flex-wrap:wrap;padding-bottom:.15rem}
+.steps::-webkit-scrollbar{display:none}
+.step{display:flex;align-items:center;gap:.4rem;padding:.45rem .8rem .5rem;border:0;background:none;
+  color:var(--t3);font-family:inherit;font-size:.86rem;letter-spacing:-.008em;cursor:pointer;
+  white-space:nowrap;border-radius:var(--r-btn);transition:color .15s,background .15s}
+.step:hover:not(:disabled){color:var(--t2)}
+.step:active:not(:disabled){transform:scale(.97)}
+.step:disabled{cursor:not-allowed;opacity:.45}
+.step .n{font-size:.72rem;font-variant-numeric:tabular-nums}
+.step.active{color:var(--t);background:var(--card);font-weight:600}
+.step.done{color:var(--t2)}
+
+/* ---------- panels: apple section rhythm ---------- */
+main{padding:4rem 0 7rem}
+.panel{display:none}
+.panel.show{display:block}
+h1{font-size:clamp(2.2rem,5.4vw,3.4rem);font-weight:600;letter-spacing:-.022em;line-height:1.06;
+  margin:0 0 1rem;max-width:17ch}
+.sub{color:var(--t2);margin:0 0 2.6rem;max-width:40ch;font-size:1.3rem;line-height:1.38;letter-spacing:-.014em}
+
+/* Adjacent cards join into one sheet instead of stacking as separate boxes;
+   only the outer edges of a run keep their rounding. */
+.card{background:var(--card);border:0;border-radius:0;padding:1.75rem;margin-bottom:0}
+.card + .card{box-shadow:inset 0 1px 0 var(--hair)}
+.card:not(.card + .card){border-top-left-radius:var(--r-card);border-top-right-radius:var(--r-card)}
+.card:not(:has(+ .card:not(.is-hidden))){border-bottom-left-radius:var(--r-card);
+  border-bottom-right-radius:var(--r-card);margin-bottom:1rem}
+.card.is-hidden + .card{box-shadow:none}
+.is-hidden{display:none!important}
+.lbl{display:block;font-size:.95rem;font-weight:600;color:var(--t);margin:0 0 .6rem;letter-spacing:-.01em}
+.hint{font-size:.85rem;color:var(--t2);margin:.65rem 0 0;max-width:62ch;line-height:1.45}
+
+textarea,input[type=text]{
+  width:100%;background:var(--field);border:1px solid transparent;border-radius:var(--r-field);
+  color:var(--t);font-family:inherit;font-size:1rem;padding:.85rem .95rem;line-height:1.6;resize:vertical;
+  letter-spacing:-.01em;overflow:hidden;resize:none;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:13rem;font-size:.95rem;line-height:1.7}
+textarea:focus,input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-wash)}
+textarea::placeholder,input::placeholder{color:var(--t3)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:700px){.row{grid-template-columns:1fr}}
+
+/* ---------- buttons: pill, feedback on press not release ---------- */
+.btn{font-family:inherit;font-size:1rem;font-weight:500;letter-spacing:-.01em;padding:.7rem 1.35rem;
+  border-radius:var(--r-btn);cursor:pointer;border:1px solid transparent;
+  transition:background .15s,color .15s,border-color .15s,transform .1s ease-out;
+  display:inline-flex;align-items:center;gap:.55rem}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-p{background:var(--blue);color:#fff}
+.btn-p:hover:not(:disabled){background:var(--blue-hi)}
+.btn-s{background:var(--card);color:var(--t);border-color:var(--hair)}
+.btn-s:hover:not(:disabled){background:var(--field)}
+.btn-t{background:none;color:var(--blue);padding:.55rem .4rem}
+.btn-t:hover:not(:disabled){text-decoration:underline}
+.bar{display:flex;gap:.75rem;align-items:center;margin-top:1.5rem;flex-wrap:wrap}
+.bar .sp{flex:1}
+
+.drop{border:1px dashed var(--hair);border-radius:var(--r-field);padding:1rem;text-align:center;
+  color:var(--t2);font-size:.9rem;margin-top:.7rem;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--blue);color:var(--blue);background:var(--blue-wash)}
+.drop:active{transform:scale(.995)}
+.drop b{font-weight:600;color:var(--t)}
+
+/* ---------- hero mark-up ---------- */
+.demo{background:var(--card);border-radius:var(--r-card);padding:2rem 2.1rem;margin:0 0 1.5rem}
+.demo-note{font-size:.88rem;color:var(--t2);margin:0 0 1.1rem;opacity:0;transition:opacity .5s ease}
+.demo-note.in{opacity:1}
+.demo-old{font-size:1.1rem;color:var(--t3);display:inline;letter-spacing:-.012em;
+  background-image:linear-gradient(var(--t3),var(--t3));background-repeat:no-repeat;
+  background-size:0% 1.5px;background-position:0 .66em;transition:background-size .7s ease}
+.demo-old.struck{background-size:100% 1.5px}
+.demo-new{font-size:1.45rem;font-weight:500;letter-spacing:-.018em;line-height:1.28;color:var(--t);
+  margin-top:.9rem;opacity:0;transform:translateY(4px) scale(.995);
+  transition:opacity .5s ease,transform .5s cubic-bezier(.22,1,.36,1)}
+.demo-new.in{opacity:1;transform:none}
+
+/* ---------- measures ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-bottom:1.4rem;
+  background:var(--card);border-radius:var(--r-card);overflow:hidden}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{padding:1.15rem 1.2rem;box-shadow:inset 1px 0 0 var(--hair)}
+.kpi:first-child{box-shadow:none}
+@media(max-width:700px){.kpi:nth-child(odd){box-shadow:none}
+  .kpi:nth-child(n+3){box-shadow:inset 0 1px 0 var(--hair)}
+  .kpi:nth-child(4){box-shadow:inset 1px 0 0 var(--hair),inset 0 1px 0 var(--hair)}}
+.kpi .v{font-size:1.9rem;font-weight:600;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.05}
+.kpi .k{font-size:.82rem;color:var(--t2);margin-top:.25rem;line-height:1.3}
+.kpi.good .v{color:var(--green)} .kpi.warn .v{color:var(--amber)} .kpi.bad .v{color:var(--red)}
+
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.8rem}
+.chip{font-size:.85rem;padding:.3rem .75rem;border-radius:var(--r-btn);background:var(--field);
+  color:var(--t2);border:1px solid var(--hair)}
+.chip.hit{background:var(--green-wash);color:var(--green);border-color:transparent}
+.chip.miss{background:var(--red-wash);color:var(--red);border-color:transparent}
+
+/* ---------- the review card: swipeable ---------- */
+/* One continuous sheet, not a stack of boxes. Rows meet edge to edge and are
+   parted by a hairline that insets from the text, the way a native grouped
+   list does — so the eye reads one column instead of counting containers. */
+#bullets{background:var(--card);border-radius:var(--r-card);overflow:hidden}
+.blt-shell{position:relative;background:var(--card);touch-action:pan-y;overflow:hidden}
+.blt-shell + .blt-shell::before{content:"";position:absolute;top:0;left:1.75rem;right:0;height:1px;
+  background:var(--hair);z-index:3;pointer-events:none}
+/* what sits behind the card, revealed as it slides */
+.sw-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;
+  padding:0 1.8rem;font-size:1rem;font-weight:600;letter-spacing:-.01em;pointer-events:none;opacity:0}
+.sw-bg .yes{color:var(--green);opacity:0} .sw-bg .no{color:var(--red);opacity:0}
+.blt{background:var(--card);padding:1.7rem 1.75rem;position:relative;will-change:transform}
+.blt.accepted{background:var(--green-wash)}
+.blt.rejected{opacity:.45}
+.blt-h{display:flex;align-items:baseline;gap:.6rem;margin-bottom:.9rem;flex-wrap:wrap}
+.blt-n{font-size:.78rem;color:var(--t3);font-variant-numeric:tabular-nums}
+.blt-sec{font-size:.78rem;color:var(--t3)}
+.blt-h .sp{flex:1}
+.badge{font-size:.78rem;font-weight:600}
+.badge.ok{color:var(--blue)} .badge.cut{color:var(--red)} .badge.keep{color:var(--t3)}
+.blt-b{padding:0}
+
+.ver{letter-spacing:-.014em}
+.ver.new{font-size:1.2rem;line-height:1.38;color:var(--t);font-weight:450}
+.ver.new .ver-l{display:none}
+.ver.old{font-size:.95rem;color:var(--t2);margin-top:1rem;padding-top:.9rem;
+  border-top:1px solid rgba(0,0,0,.08);line-height:1.5}
+.blt-b > .ver.old:first-child{margin-top:0;padding-top:0;border-top:0;font-size:1.1rem;color:var(--t)}
+.ver-l{font-size:.76rem;color:var(--t3);margin-bottom:.3rem}
+.why{font-size:.86rem;color:var(--t2);margin:.9rem 0 0;line-height:1.45}
+.why b{display:none}
+
+.flag{background:var(--amber-wash);border-radius:12px;padding:.9rem 1rem;margin-top:1rem;
+  font-size:.92rem;color:var(--amber);line-height:1.45}
+.flag b{display:block;font-size:.78rem;font-weight:700;margin-bottom:.2rem}
+.flag input{margin-top:.6rem;background:rgba(255,255,255,.75)}
+
+.acts{display:flex;gap:.45rem;margin-top:1.15rem;flex-wrap:wrap}
+.act{font-family:inherit;font-size:.9rem;font-weight:500;padding:.45rem 1rem;border-radius:var(--r-btn);
+  cursor:pointer;background:var(--field);border:1px solid var(--hair);color:var(--t);
+  transition:background .15s,border-color .15s,color .15s,transform .1s ease-out}
+.act:hover{background:var(--field-hi)}
+.act:active{transform:scale(.96)}
+.act.sel-a{background:var(--green);border-color:var(--green);color:#fff}
+.act.sel-r{background:var(--red);border-color:var(--red);color:#fff}
+.act.sel-e{background:var(--t);border-color:var(--t);color:#fff}
+.edit-box{margin-top:.8rem;display:none}
+.edit-box.show{display:block}
+.edit-box textarea{min-height:4.5rem;font-size:1rem}
+.swipe-tip{font-size:.84rem;color:var(--t3);margin:0 0 1rem}
+
+/* ---------- output ---------- */
+pre.out{background:var(--card);border-radius:var(--r-card);padding:1.9rem;
+  font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.82rem;line-height:1.85;
+  white-space:pre-wrap;margin:0;color:var(--t);letter-spacing:0}
+.log{font-size:.95rem;padding-left:1.1rem;margin:.6rem 0 0}
+.log li{margin-bottom:.45rem;color:var(--t2);line-height:1.45}
+.log b{color:var(--t);font-weight:600}
+
+/* ---------- linkedin ---------- */
+.opt{background:transparent;padding:1.05rem 0;margin:0;display:flex;gap:1rem;align-items:flex-start;
+  border-top:1px solid var(--hair)}
+.opt:first-of-type{border-top:0;padding-top:.4rem}
+.opt .t{flex:1;font-size:1.05rem;line-height:1.45;letter-spacing:-.012em}
+.opt .t.mono{white-space:pre-wrap;font-size:1rem}
+.opt .cnt{font-size:.76rem;color:var(--t3);margin-top:.45rem;font-variant-numeric:tabular-nums}
+.cpy{font-family:inherit;font-size:.82rem;font-weight:500;padding:.35rem .85rem;border-radius:var(--r-btn);
+  background:var(--field);border:1px solid var(--hair);color:var(--t);cursor:pointer;flex:none;
+  transition:background .15s,transform .1s ease-out}
+.cpy:hover{background:var(--field-hi)} .cpy:active{transform:scale(.95)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.6rem 1.3rem;font-size:.95rem;margin-top:.9rem}
+.kv dt{color:var(--t2);white-space:nowrap} .kv dd{margin:0;color:var(--t)}
+table.st{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:.9rem}
+table.st th{text-align:left;font-size:.8rem;color:var(--t3);font-weight:600;padding:0 .9rem .6rem 0;
+  border-bottom:1px solid var(--hair)}
+table.st td{padding:.75rem .9rem .75rem 0;border-bottom:1px solid rgba(0,0,0,.07);color:var(--t2);vertical-align:top}
+table.st td.q{color:var(--t);font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.8rem;letter-spacing:0}
+table.st td.y{color:var(--green);font-weight:600;white-space:nowrap}
+table.st td.n{color:var(--red);font-weight:600;white-space:nowrap}
+.sk-top{background:var(--green-wash)!important;color:var(--green)!important;border-color:transparent!important}
+
+/* ---------- posting check ---------- */
+.verdict{border-radius:14px;padding:1.2rem 1.35rem}
+.verdict .vt{font-size:1.45rem;font-weight:600;letter-spacing:-.018em;line-height:1.2}
+.verdict .vw{font-size:.95rem;margin-top:.3rem;opacity:.85}
+.verdict.yes{background:var(--green-wash);color:var(--green)}
+.verdict.maybe{background:var(--amber-wash);color:var(--amber)}
+.verdict.no{background:var(--red-wash);color:var(--red)}
+.hs-row{display:flex;align-items:baseline;gap:.7rem;padding:.75rem 0;border-top:1px solid var(--hair)}
+.hs-row:first-child{border-top:0}
+.hs-dot{width:8px;height:8px;border-radius:50%;flex:none;transform:translateY(-1px)}
+.hs-dot.yes{background:var(--green)} .hs-dot.maybe{background:var(--amber-edge)} .hs-dot.no{background:var(--red)}
+.hs-t{flex:1;font-size:.98rem}
+.hs-s{font-size:.85rem;color:var(--t3);white-space:nowrap}
+
+/* ---------- notes, progress, errors ---------- */
+.note{background:var(--card);border-radius:14px;padding:1.05rem 1.2rem;font-size:.95rem;
+  color:var(--t2);margin-bottom:1.2rem;line-height:1.5}
+.note b{color:var(--t)}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;
+  border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.prog{font-size:.95rem;color:var(--t2);margin-top:1rem;display:none;align-items:center;gap:.7rem}
+.prog.show{display:flex}
+.prog .spin{border-color:var(--blue-wash);border-top-color:var(--blue)}
+.err{background:var(--red-wash);border-radius:12px;padding:.9rem 1.05rem;font-size:.92rem;
+  color:var(--red);margin-top:1rem;display:none;line-height:1.45}
+.err.show{display:block}
+footer{border-top:1px solid var(--hair);padding:1.8rem 0 3rem;color:var(--t3);font-size:.8rem;line-height:1.5}
+.toast{position:fixed;bottom:1.6rem;left:50%;transform:translateX(-50%) translateY(6rem);
+  background:rgba(29,29,31,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  color:#fff;padding:.7rem 1.3rem;border-radius:var(--r-btn);font-weight:500;font-size:.92rem;
+  z-index:99;transition:transform .32s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* Reduced motion: gentler equivalents, never nothing. */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.12s!important}
+  .btn:active,.act:active,.cpy:active,.step:active{transform:none}
+  .blt-shell{touch-action:auto}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="hd">
+      <div class="mark">Resume<span>Rise</span></div>
+      <div class="tag">AI-powered résumé optimization</div>
+      <div class="hd-sp"></div>
+      <div class="aistate"><span class="dot" id="aiDot"></span><span id="aiTxt">checking…</span></div>
+    </div>
+    <div class="steps" id="steps"></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- STEP 1 -->
+  <section class="panel show" data-p="0">
+    <h1>Start with the résumé you have now</h1>
+    <p class="sub">Paste it exactly as it is. ResumeRise changes how your experience reads, never what it says you did.</p>
+
+    <div class="demo">
+      <p class="demo-note" id="demoNote">Describes a duty, not a result. The number is the whole point and it is missing.</p>
+      <div>
+        <span class="demo-old" id="demoOld">Responsible for managing social media accounts</span>
+        <div class="demo-new" id="demoNew">Grew the chapter Instagram from 400 to 1,100 followers in eight months</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label class="lbl" for="resumeIn">Your résumé</label>
+      <textarea id="resumeIn" placeholder="Paste your résumé here — plain text is fine.&#10;&#10;Keep your bullet points starting with -, • or *, so they can be analyzed one by one."></textarea>
+      <div class="drop" id="drop">Or drop your résumé here — <b>PDF</b>, <b>Word</b> (.docx), or plain text</div>
+      <input type="file" id="file" accept=".txt,.md,.markdown,.pdf,.docx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none">
+      <p class="hint" id="importNote" style="display:none"></p>
+      <p class="hint">PDFs and Word files are read here in your browser — the file itself is never uploaded. Only the text you send for analysis leaves this page, and your résumé is not stored.</p>
+    </div>
+    <div class="bar">
+      <button class="btn btn-t" id="demo">Load an example</button>
+      <div class="sp"></div>
+      <button class="btn btn-p" id="to1">Choose the job</button>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="panel" data-p="1">
+    <h1>Choose one job to aim at</h1>
+    <p class="sub">A résumé tailored to two jobs at once is tailored to neither. Paste the posting you're actually applying to.</p>
+    <div class="card">
+      <div class="row">
+        <div>
+          <label class="lbl" for="roleIn">Role title</label>
+          <input type="text" id="roleIn" placeholder="e.g. Marketing Analyst">
+        </div>
+        <div>
+          <label class="lbl" for="coIn">Company</label>
+          <input type="text" id="coIn" placeholder="e.g. Acme Media">
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <label class="lbl" for="jobIn">Job description</label>
+        <textarea id="jobIn" placeholder="Paste the full job posting — responsibilities and qualifications included."></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <label class="lbl" for="factsIn">Extra facts you can prove <span style="color:var(--muted-2);text-transform:none;letter-spacing:0;font-weight:500">— optional, but this is where strong bullets come from</span></label>
+      <textarea id="factsIn" style="min-height:120px" placeholder="Numbers you can defend in an interview. For example:&#10;- Career fair I ran had about 300 attendees&#10;- Grew the club Instagram from 400 to 1,100 followers&#10;- Team of 6 people, budget around $4,000"></textarea>
+      <p class="hint">Anything you list here can be used in a rewrite. Anything you don't will be asked for, never invented.</p>
+    </div>
+    <div class="bar">
+      <button class="btn btn-s" data-back="0">Back</button>
+      <div class="sp"></div>
+      <button class="btn btn-p" id="run"><span id="runTxt">Analyze my résumé</span></button>
+    </div>
+    <div class="prog" id="prog"><span class="spin"></span><span id="progTxt">Reading your résumé…</span></div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="panel" data-p="2">
+    <h1>Decide on every change</h1>
+    <p class="sub">Nothing reaches your final résumé without your decision. Flagged bullets are missing evidence — answer those and the rewrite gets stronger.</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="card" id="gapCard">
+      <span class="lbl">Keywords in the posting</span>
+      <div class="chips" id="chips"></div>
+      <p class="hint">Green already appears in your résumé. Red doesn't. Only claim a red one if you've genuinely done it.</p>
+    </div>
+    <p class="swipe-tip" id="swipeTip" style="display:none">Swipe a card right to accept it, left to reject. The buttons do the same thing.</p>
+    <div style="margin-top:1.4rem" id="bullets"></div>
+    <div class="bar">
+      <button class="btn btn-s" data-back="1">Back</button>
+      <button class="btn btn-t" id="acceptAll">Accept all rewrites</button>
+      <div class="sp"></div>
+      <button class="btn btn-p" id="to3">Build my résumé</button>
+    </div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="panel" data-p="3">
+    <h1>Your revised résumé</h1>
+    <p class="sub" id="exSub"></p>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px;flex-wrap:wrap">
+        <span class="lbl" style="margin:0">Final document</span>
+        <div class="sp" style="flex:1"></div>
+        <button class="btn btn-s" id="copy">Copy text</button>
+        <button class="btn btn-p" id="dl">Download .txt</button>
+      </div>
+      <pre class="out" id="out"></pre>
+    </div>
+    <div class="card">
+      <span class="lbl">Change log</span>
+      <ul class="log" id="logList"></ul>
+    </div>
+    <div class="card is-hidden" id="openCard">
+      <span class="lbl" style="color:var(--amber)">Still unanswered</span>
+      <ul class="log" id="openList"></ul>
+      <p class="hint">These claims have no evidence behind them yet. Answer them or drop the bullet before you send this.</p>
+    </div>
+    <div class="bar">
+      <button class="btn btn-s" data-back="2">Back to review</button>
+      <button class="btn btn-t" id="restart">Start over</button>
+      <div class="sp"></div>
+      <button class="btn btn-p" id="to4">Check a posting</button>
+    </div>
+  </section>
+
+  <!-- STEP 5 -->
+  <section class="panel" data-p="4">
+    <h1>Check before you apply</h1>
+    <p class="sub">Paste a posting from Handshake or anywhere else. Two things decide whether it is worth your evening, and neither is visible at a glance.</p>
+
+    <div class="note">
+      <b>Both postings we tested looked open and neither was.</b> One had closed two months earlier with the page still up. The other wanted graduates between December 2027 and June 2029, so a May 2027 graduate was never eligible. This runs those two checks, plus your skills against the requirements.
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label class="lbl" for="gradWhen">When do you graduate?</label>
+          <input type="text" id="gradWhen" placeholder="e.g. May 2027">
+        </div>
+        <div>
+          <label class="lbl" for="hsSource">Where is it from?</label>
+          <input type="text" id="hsSource" placeholder="e.g. Handshake, company site">
+        </div>
+      </div>
+      <div style="margin-top:1rem">
+        <label class="lbl" for="hsIn">The posting</label>
+        <textarea id="hsIn" placeholder="Paste the whole posting - title, description, requirements, dates and all. On Handshake, open the job and copy everything on the page."></textarea>
+      </div>
+      <div class="bar">
+        <button class="btn btn-t" id="hsDemo">Use the Morgan Stanley example</button>
+        <div class="sp"></div>
+        <button class="btn btn-p" id="hsRun">Check this posting</button>
+      </div>
+      <div class="err" id="hsErr"></div>
+    </div>
+
+    <div id="hsOut"></div>
+
+    <div class="card is-hidden" id="hsListCard">
+      <span class="lbl">Postings you have checked</span>
+      <div id="hsList"></div>
+      <div class="bar">
+        <div class="sp"></div>
+        <button class="btn btn-s" id="hsCopy">Copy as a list</button>
+      </div>
+    </div>
+
+    <div class="bar">
+      <button class="btn btn-s" data-back="3">Back to résumé</button>
+      <div class="sp"></div>
+      <button class="btn btn-p" id="to5">Move it onto LinkedIn</button>
+    </div>
+  </section>
+
+  <!-- STEP 6 -->
+  <section class="panel" data-p="5">
+    <h1>Move it onto LinkedIn</h1>
+    <p class="sub">LinkedIn has never seen your résumé. It recommends jobs, and shows you to recruiters, based on your <em>profile</em> — headline, skills, titles, location, Open to Work. This moves the résumé you just approved into those fields.</p>
+
+    <div class="note" style="margin:0 0 20px">
+      <b>Nothing here gets sent to LinkedIn.</b> No tool can write to your profile — not this one, not any of them. You paste these in yourself, which is why every box below has a Copy button.
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label class="lbl" for="liTitles">Job titles you want</label>
+          <input type="text" id="liTitles" placeholder="e.g. Marketing Analyst, Marketing Associate">
+        </div>
+        <div>
+          <label class="lbl" for="liLoc">Where you'll work</label>
+          <input type="text" id="liLoc" placeholder="e.g. New York City Metropolitan Area">
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <label class="lbl" for="liNow">Your headline right now <span style="color:var(--muted-2);text-transform:none;letter-spacing:0;font-weight:500">— optional, so you can see what changes</span></label>
+        <input type="text" id="liNow" placeholder="e.g. Student at Fordham University">
+      </div>
+      <div class="bar">
+        <div class="sp"></div>
+        <button class="btn btn-p" id="liRun"><span id="liRunTxt">Build my profile</span></button>
+      </div>
+      <div class="prog" id="liProg"><span class="spin"></span><span id="liProgTxt">Converting your résumé…</span></div>
+      <div class="err" id="liErr"></div>
+    </div>
+
+    <div id="liOut"></div>
+
+    <div class="bar">
+      <button class="btn btn-s" data-back="4">Back to the posting check</button>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  ResumeRise rewrites how you present your experience. It never changes what your
+  experience is, and it never invents a number you did not give it.
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============ state ============ */
+const S = { step:0, blocks:[], bullets:[], gaps:{hit:[],miss:[]}, summary:"", ai:false, ran:false };
+const $ = id => document.getElementById(id);
+// Résumé headings arrive shouting ("EXPERIENCE"). In the margin they read as
+// quiet reference, so set them like a word rather than a label.
+const titleCase = s => String(s||"").toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase());
+
+/* A box that scrolls inside a page that also scrolls traps your résumé in a
+   porthole. These grow to fit instead, so there is one scrollbar on the page
+   and the document reads continuously. */
+function grow(ta){
+  if(!ta) return;
+  ta.style.height = "auto";
+  ta.style.height = Math.max(ta.scrollHeight, 40) + "px";
+}
+function autogrow(ta){
+  if(!ta || ta.dataset.grown) return;
+  ta.dataset.grown = "1";
+  ta.addEventListener("input", ()=>grow(ta));
+  grow(ta);
+}
+function growAll(){ document.querySelectorAll("textarea").forEach(autogrow); }
+const STEP_NAMES = ["Your résumé","Target job","Review changes","Export","Check a posting","LinkedIn"];
+
+/* ============ stepper ============ */
+function drawSteps(){
+  const c = $("steps"); c.innerHTML = "";
+  STEP_NAMES.forEach((nm,i)=>{
+    const b = document.createElement("button");
+    b.className = "step" + (i===S.step?" active":"") + (i<S.step?" done":"");
+    b.disabled = i>S.step && !(i===2 && S.ran);
+    const n = document.createElement("span"); n.className="n"; n.textContent = i<S.step? "✓" : String(i+1);
+    const t = document.createElement("span"); t.textContent = nm;
+    b.append(n,t);
+    b.onclick = ()=>{ if(!b.disabled) go(i); };
+    c.appendChild(b);
+  });
+}
+function go(i){
+  S.step = i;
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("show", +p.dataset.p===i));
+  drawSteps();
+  // A hidden textarea measures as zero, so size them once they are on screen.
+  growAll();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("[data-back]").forEach(b=> b.onclick = ()=> go(+b.dataset.back));
+
+/* ============ toast ============ */
+let tT;
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(tT); tT=setTimeout(()=>t.classList.remove("show"),2100);
+}
+
+/* ============ résumé parsing ============ */
+const BULLET_RE = /^\s*[-•*▪·]\s+/;
+const HEADING_WORDS = /^(experience|work experience|professional experience|education|skills|technical skills|projects|leadership|activities|certifications|summary|objective|profile|awards|honors|volunteer|coursework|relevant coursework|additional)\b/i;
+
+function parseResume(txt){
+  const out = [];
+  txt.replace(/\r/g,"").split("\n").forEach(raw=>{
+    const line = raw.trimEnd();
+    if(!line.trim()){ out.push({type:"blank", text:""}); return; }
+    if(BULLET_RE.test(line)){
+      out.push({type:"bullet", text:line.replace(BULLET_RE,"").trim()});
+      return;
+    }
+    const bare = line.trim();
+    const isHeading = HEADING_WORDS.test(bare) ||
+      (bare.length<42 && bare===bare.toUpperCase() && /[A-Z]/.test(bare) && !/\d{4}/.test(bare));
+    out.push({type: isHeading?"heading":"text", text: bare});
+  });
+  return out;
+}
+function sectionOf(blocks, idx){
+  for(let i=idx;i>=0;i--) if(blocks[i].type==="heading") return blocks[i].text;
+  return "Experience";
+}
+
+/* ============ keyword gap analysis (local, always runs) ============ */
+const STOP = new Set(("a an the and or but if then than that this these those with without within for from to of in on at by as is are was were be been being will would can could should may might must do does did have has had not no nor so such own same too very s t just also our your their his her its it they them we you i me my us who whom which what when where why how all any both each few more most other some only own about into over under again further once here there up down out off above below between during before after while because against among across per plus via ability able across adept applicant apply applicants background basic candidate candidates career closely company day days degree demonstrated desire desired detail duties employee employer employment ensure equal essential etc excellent experience field full general good great help high ideal include includes including job join key knowledge level like location looking make making manner meet minimum must need needed new non offer opportunity part party people person please plus position preferred proven provide providing qualifications qualified related required requirement requirements responsibilities responsibility role roles seeking skill skills someone strong successful support team teams time type use used using various want we well work working years year").split(" "));
+
+function tokenize(t){
+  return t.toLowerCase().replace(/[^a-z0-9+#.\s-]/g," ").split(/\s+/)
+    .map(w=>w.replace(/^[-.]+|[-.]+$/g,""))
+    .filter(w=> w.length>2 && w.length<24 && !STOP.has(w) && !/^\d+$/.test(w));
+}
+function keywordGap(job, resume){
+  const rset = new Set(tokenize(resume));
+  const freq = new Map();
+  const toks = tokenize(job);
+  toks.forEach(w=> freq.set(w,(freq.get(w)||0)+1));
+  // bigrams that look like skill phrases
+  const words = job.toLowerCase().replace(/[^a-z0-9+#\s-]/g," ").split(/\s+/).filter(Boolean);
+  for(let i=0;i<words.length-1;i++){
+    const a=words[i], b=words[i+1];
+    if(STOP.has(a)||STOP.has(b)||a.length<3||b.length<3) continue;
+    const bg = a+" "+b;
+    freq.set(bg,(freq.get(bg)||0)+1.6);
+  }
+  const ranked = [...freq.entries()].sort((x,y)=> y[1]-x[1]);
+  const seen=new Set(), hit=[], miss=[];
+  const rlow = resume.toLowerCase();
+  for(const [term] of ranked){
+    if(hit.length+miss.length>=22) break;
+    if(seen.has(term)) continue;
+    const parts = term.split(" ");
+    if(parts.some(p=>seen.has(p))) continue;
+    seen.add(term); parts.forEach(p=>seen.add(p));
+    const present = term.includes(" ") ? rlow.includes(term) : rset.has(term);
+    (present?hit:miss).push(term);
+  }
+  return {hit, miss};
+}
+
+/* ============ local heuristic diagnosis (fallback + always-on scoring) ============ */
+const WEAK_OPEN = [
+  [/^responsible for\b/i,"opens with “responsible for” — describes a duty, not a result"],
+  [/^tasked with\b/i,"opens with “tasked with” — describes a duty, not a result"],
+  [/^(assisted|helped)\b/i,"opens with “helped” or “assisted” — erases what you actually did"],
+  [/^(worked on|worked with|worked as)\b/i,"opens with “worked on” — no action, no result"],
+  [/^participated in\b/i,"opens with “participated in” — passive, says nothing about your part"],
+  [/^duties included\b/i,"lists duties rather than achievements"],
+  [/^involved in\b/i,"“involved in” hides your contribution"],
+];
+const FILLER = /\b(significantly|drastically|greatly|various|numerous|several|successfully|effectively|efficiently|utilized|leveraged)\b/i;
+const HAS_NUM = /\d|\b(dozens|hundreds|thousands)\b/i;
+
+function diagnose(text){
+  const issues=[];
+  for(const [re,msg] of WEAK_OPEN) if(re.test(text)){ issues.push(msg); break; }
+  if(!HAS_NUM.test(text)) issues.push("no number — scale and result are invisible");
+  if(FILLER.test(text)){
+    const m = text.match(FILLER);
+    issues.push("vague word “"+m[0].toLowerCase()+"” — either give the figure or cut it");
+  }
+  if(text.length>190) issues.push("too long at "+text.length+" characters — the back half won't be read");
+  if(/^i\s/i.test(text)) issues.push("starts with “I” — drop the pronoun");
+  return issues;
+}
+function localScore(b){ return diagnose(b).length; }
+
+/* ============ build bullet records ============ */
+function buildBullets(){
+  S.bullets = [];
+  S.blocks.forEach((b,i)=>{
+    if(b.type!=="bullet") return;
+    S.bullets.push({
+      bi:i, n:S.bullets.length+1, section:sectionOf(S.blocks,i),
+      original:b.text, proposed:"", why:"", flag:"", verdict:"keep",
+      decision:"pending", edited:"", answer:"", issues:diagnose(b.text)
+    });
+  });
+}
+
+/* ============ AI analysis ============ */
+function buildPrompt(){
+  const job = $("jobIn").value.trim();
+  const role = $("roleIn").value.trim() || "the target role";
+  const co = $("coIn").value.trim();
+  const facts = $("factsIn").value.trim();
+  const list = S.bullets.map(b=> b.n+". ["+b.section+"] "+b.original).join("\n");
+  return [
+"You are ResumeRise, a résumé optimizer for students, recent graduates and young professionals.",
+"",
+"THE RULE THAT OUTRANKS EVERYTHING: you never invent a fact. Every number, percentage, dollar",
+"amount, team size, date, job title, employer, tool, degree or certification in a rewrite must",
+"ALREADY appear in the original bullet or in the EXTRA FACTS below. If a bullet would be stronger",
+"with a number you do not have, write the rewrite WITHOUT that number and put a specific question",
+"in \"flag\". NEVER write a placeholder that reads like a fact — no \"X%\", no \"(insert number)\",",
+"no invented figures. A placeholder will be sent to a real employer.",
+"",
+"You MAY and SHOULD: choose stronger verbs, lead with the result, cut filler, split stacked ideas,",
+"shorten, and use the posting's own vocabulary for work the person genuinely did.",
+"",
+"TARGET ROLE: "+role+(co?" at "+co:""),
+"",
+"JOB POSTING:",
+job.slice(0,6000),
+"",
+facts? "EXTRA FACTS THE CANDIDATE CAN PROVE (these ARE usable in rewrites):\n"+facts.slice(0,2500) : "EXTRA FACTS: none supplied — so no new numbers are available to you at all.",
+"",
+"RÉSUMÉ BULLETS:",
+list.slice(0,9000),
+"",
+"Return ONLY valid JSON, no prose, in exactly this shape:",
+'{"summary":"two sentences, direct, on how well this résumé currently fits this job",',
+' "bullets":[{"n":1,"verdict":"rewrite|keep|cut","proposed":"the rewritten bullet","why":"one short clause naming the problem you fixed","flag":"" }]}',
+"",
+"Rules for the fields:",
+"- verdict \"rewrite\" = you improved it. \"keep\" = already strong, set proposed to the original. \"cut\" = it does not help this application; put the reason in why.",
+"- why: lowercase, under 12 words, e.g. \"duty, not result\" or \"buries the number\" or \"posting calls this stakeholder reporting\".",
+"- flag: empty string, OR one specific answerable question, e.g. \"how many attendees came to the career fair?\". Use it whenever a number would help and you do not have one.",
+"- Include every bullet number exactly once."
+  ].join("\n");
+}
+
+async function analyze(){
+  const resume = $("resumeIn").value.trim();
+  const job = $("jobIn").value.trim();
+  if(!job){ showErr("Paste the job description first — the whole point is tailoring to one posting."); return; }
+
+  S.blocks = parseResume(resume);
+  buildBullets();
+  if(!S.bullets.length){
+    showErr("No bullet points found. Make sure your résumé's bullets start with -, • or * on their own line.");
+    return;
+  }
+
+  hideErr();
+  $("run").disabled = true;
+  $("runTxt").textContent = "Analyzing…";
+  $("prog").classList.add("show");
+
+  S.gaps = keywordGap(job, resume);
+
+  if(S.ai){
+    try{
+      $("progTxt").textContent = "Claude is reading "+S.bullets.length+" bullets against the posting…";
+      const sample = await window.claude.use("sample");
+      const res = await sample.json(buildPrompt(), {modelTier:"default"});
+      applyAI(res);
+      S.summary = (res && typeof res.summary==="string") ? res.summary : "";
+    }catch(e){
+      const code = e && e.code;
+      if(code==="not_granted"){
+        localOnly();
+        toast("Running the local check instead");
+      }else if(code==="rate_limited"){
+        localOnly();
+        showErr("Claude is rate limited right now, so this is the local check only. Try the AI rewrite again in a minute.");
+      }else{
+        localOnly();
+        showErr("The AI rewrite didn't come back cleanly, so this is the local check only. Your bullets and gaps below are still real.");
+      }
+    }
+  }else{
+    localOnly();
+  }
+
+  $("prog").classList.remove("show");
+  $("run").disabled = false;
+  $("runTxt").textContent = "Analyze my résumé";
+  S.ran = true;
+  render();
+  go(2);
+}
+
+function applyAI(res){
+  if(!res || !Array.isArray(res.bullets)) throw new Error("bad shape");
+  const map = new Map();
+  res.bullets.forEach(r=>{ if(r && typeof r.n==="number") map.set(r.n, r); });
+  S.bullets.forEach(b=>{
+    const r = map.get(b.n);
+    if(!r){ b.verdict="keep"; b.proposed=b.original; b.why="not returned by the model"; return; }
+    b.verdict = (r.verdict==="cut"||r.verdict==="rewrite"||r.verdict==="keep") ? r.verdict : "keep";
+    b.proposed = typeof r.proposed==="string" && r.proposed.trim() ? r.proposed.trim() : b.original;
+    b.why = typeof r.why==="string" ? r.why.trim() : "";
+    b.flag = typeof r.flag==="string" ? r.flag.trim() : "";
+    if(b.verdict==="keep") b.proposed = b.original;
+    b.decision = b.verdict==="keep" ? "accept" : "pending";
+  });
+}
+
+function localOnly(){
+  S.summary = "";
+  S.bullets.forEach(b=>{
+    b.proposed = b.original;
+    b.verdict = b.issues.length ? "rewrite" : "keep";
+    b.why = b.issues.length ? b.issues[0] : "reads well";
+    b.flag = (!HAS_NUM.test(b.original))
+      ? "what number would show the scale or result here? (attendees, size, time saved, amount)" : "";
+    b.decision = b.issues.length ? "pending" : "accept";
+  });
+}
+
+/* ============ render review ============ */
+function render(){
+  // KPIs
+  const total = S.bullets.length;
+  const weak = S.bullets.filter(b=>b.verdict==="rewrite"||b.verdict==="cut").length;
+  const noNum = S.bullets.filter(b=>!HAS_NUM.test(b.original)).length;
+  const cov = S.gaps.hit.length + S.gaps.miss.length;
+  const pct = cov ? Math.round(S.gaps.hit.length/cov*100) : 0;
+  const k = $("kpis"); k.innerHTML="";
+  [
+    [total,"bullets found",""],
+    [weak,"need work", weak>total/2?"bad":(weak?"warn":"good")],
+    [noNum,"with no number", noNum>total/2?"warn":"good"],
+    [pct+"%","keyword match", pct<40?"bad":(pct<65?"warn":"good")]
+  ].forEach(([v,kk,cls])=>{
+    const d=document.createElement("div"); d.className="kpi "+(cls||"");
+    const a=document.createElement("div"); a.className="v"; a.textContent=String(v);
+    const b=document.createElement("div"); b.className="k"; b.textContent=kk;
+    d.append(a,b); k.appendChild(d);
+  });
+
+  // summary note
+  const gc = $("gapCard");
+  let note = gc.querySelector(".note");
+  if(S.summary){
+    if(!note){ note=document.createElement("div"); note.className="note"; gc.parentNode.insertBefore(note, gc); }
+    note.textContent = "";
+    const b=document.createElement("b"); b.textContent="Read on this résumé: ";
+    note.append(b, document.createTextNode(S.summary));
+  }
+
+  // chips
+  const ch = $("chips"); ch.innerHTML="";
+  S.gaps.hit.forEach(t=>{ const s=document.createElement("span"); s.className="chip hit"; s.textContent=t; ch.appendChild(s); });
+  S.gaps.miss.forEach(t=>{ const s=document.createElement("span"); s.className="chip miss"; s.textContent=t; ch.appendChild(s); });
+  if(!ch.children.length){ const s=document.createElement("span"); s.className="chip"; s.textContent="no distinctive keywords found in the posting"; ch.appendChild(s); }
+
+  // bullets
+  // Only mention swiping where a finger exists and motion is welcome.
+  const tip = $("swipeTip");
+  if(tip) tip.style.display = (window.matchMedia && window.matchMedia("(hover: none)").matches && !REDUCED()) ? "" : "none";
+
+  const host = $("bullets"); host.innerHTML="";
+  S.bullets.forEach(b=> host.appendChild(bulletCard(b)));
+}
+
+/* ============ fluid gesture ============
+   Springs rather than CSS transitions, because a transition can't be grabbed
+   mid-flight. A spring animates from wherever the element currently is, which
+   is exactly what interruption needs. */
+
+const REDUCED = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Damping ratio + response, the two parameters Apple exposes instead of
+// mass/stiffness/damping. damping 1 = critically damped, no overshoot.
+function spring(from, to, velocity, damping, response, onUpdate, onRest){
+  const w = 2*Math.PI/response;
+  let x = from - to, v = velocity || 0, last = performance.now(), raf = 0, alive = true;
+  function tick(now){
+    if(!alive) return;
+    const dt = Math.min((now-last)/1000, 1/30); last = now;
+    // semi-implicit Euler, stable at the step sizes a display gives us
+    v += (-2*damping*w*v - w*w*x) * dt;
+    x += v*dt;
+    if(Math.abs(x) < 0.4 && Math.abs(v) < 0.4){ onUpdate(to); alive=false; onRest && onRest(); return; }
+    onUpdate(to + x);
+    raf = requestAnimationFrame(tick);
+  }
+  raf = requestAnimationFrame(tick);
+  return { stop(){ alive=false; cancelAnimationFrame(raf); }, velocity(){ return v; } };
+}
+
+// Where a flick would come to rest, by exponential decay — the same curve
+// scroll deceleration uses. Snapping from the release point instead makes a
+// fast flick feel ignored.
+const project = (v, d) => (v/1000) * (d||0.998) / (1 - (d||0.998));
+
+// Past the edge, follow the finger less and less. A hard stop reads as frozen.
+const rubber = (over, dim, c) => (over*dim*(c||0.55)) / (dim + (c||0.55)*Math.abs(over));
+
+function makeSwipeable(shell, card, bg, b){
+  if(REDUCED()) return;                       // buttons only; no transform
+  if(!window.PointerEvent) return;
+
+  let anim=null, startX=0, startY=0, x=0, axis="", grabbed=false;
+  let hist=[];                                 // recent points, for release velocity
+  const THRESHOLD = 96;                        // how far before a swipe counts
+
+  const setX = v => { x=v; card.style.transform = v ? "translate3d("+v+"px,0,0)" : ""; paint(); };
+  function paint(){
+    const p = Math.min(Math.abs(x)/THRESHOLD, 1);
+    bg.style.opacity = String(p);
+    bg.querySelector(".yes").style.opacity = x>0 ? "1" : "0";
+    bg.querySelector(".no").style.opacity  = x<0 ? "1" : "0";
+  }
+
+  card.addEventListener("pointerdown", e=>{
+    // Let the controls inside the card do their own job.
+    if(e.target.closest("button,input,textarea,a,select")) return;
+    if(e.pointerType==="mouse" && e.button!==0) return;
+    if(anim){ anim.stop(); anim=null; }        // grab it mid-flight
+    grabbed=true; axis=""; startX=e.clientX; startY=e.clientY;
+    hist=[{x:e.clientX,t:performance.now()}];
+    card.setPointerCapture(e.pointerId);
+  });
+
+  card.addEventListener("pointermove", e=>{
+    if(!grabbed) return;
+    const dx=e.clientX-startX, dy=e.clientY-startY;
+    // Decide the axis once, after a little travel, so a vertical scroll that
+    // wanders sideways is never stolen.
+    if(!axis){
+      if(Math.abs(dx)<10 && Math.abs(dy)<10) return;
+      axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if(axis==="y"){ grabbed=false; return; }
+    }
+    hist.push({x:e.clientX,t:performance.now()});
+    if(hist.length>6) hist.shift();
+    const over = Math.max(0, Math.abs(dx)-THRESHOLD);
+    const eased = over ? (Math.abs(dx)-over) + rubber(over, shell.offsetWidth) : dx;
+    setX(Math.sign(dx)*Math.abs(eased));
+  });
+
+  function release(e){
+    if(!grabbed) return;
+    grabbed=false;
+    try{ card.releasePointerCapture(e.pointerId); }catch(_){}
+    if(axis!=="x"){ return; }
+
+    // velocity over the last few samples, px/s
+    let v=0;
+    if(hist.length>1){
+      const a=hist[0], z=hist[hist.length-1], dt=(z.t-a.t)/1000;
+      if(dt>0) v=(z.x-a.x)/dt;
+    }
+    const landing = x + project(v, 0.992);
+    const commit = Math.abs(landing) > THRESHOLD;
+
+    if(commit){
+      const dir = Math.sign(landing || x);
+      const off = dir * (shell.offsetWidth + 40);
+      shell.style.pointerEvents="none";
+      // a flick earns a little bounce; the handoff keeps the finger's speed
+      anim = spring(x, off, v, 0.9, 0.35, setX, ()=>{
+        b.decision = dir>0 ? "accept" : "reject";
+        render();
+      });
+    }else{
+      // didn't make it: critically damped, back home, no bounce
+      anim = spring(x, 0, v, 1.0, 0.34, setX);
+    }
+  }
+  card.addEventListener("pointerup", release);
+  card.addEventListener("pointercancel", release);
+}
+
+function bulletCard(b){
+  const w = document.createElement("div");
+  w.className = "blt" + (b.decision==="accept"?" accepted":"") + (b.decision==="reject"?" rejected":"");
+
+  // The left column is the margin of a proof sheet: which line this is, and
+  // the editor's reason for the mark, written beside the line it judges
+  // rather than stacked underneath it.
+  const h = document.createElement("div"); h.className="blt-h";
+  const n = document.createElement("span"); n.className="blt-n";
+  n.textContent = String(b.n).padStart(2,"0") + " / " + S.bullets.length;
+  const sec = document.createElement("span"); sec.className="blt-sec";
+  sec.textContent = titleCase(b.section);
+  const bd = document.createElement("span");
+  bd.className = "badge " + (b.verdict==="cut"?"cut":(b.verdict==="keep"?"keep":"ok"));
+  bd.textContent = b.verdict==="cut" ? "Suggest cutting" : (b.verdict==="keep" ? "Already strong" : "Rewritten");
+  h.append(n,sec,bd);
+
+  const reasons=[];
+  if(b.why) reasons.push(b.why);
+  if(!S.ai && b.issues.length>1) reasons.push(b.issues.slice(1).join("; "));
+  if(reasons.length){
+    const why = document.createElement("p"); why.className="why";
+    why.textContent = reasons.join(". ");
+    h.appendChild(why);
+  }
+
+  // body
+  const body = document.createElement("div"); body.className="blt-b";
+
+  // The revision leads, set clean. Your line follows in draft type, ruled off
+  // above it — the way a correction sits over the thing it replaces.
+  const rewritten = b.verdict!=="keep" && b.verdict!=="cut" && b.proposed && b.proposed!==b.original;
+  if(rewritten){
+    const p = document.createElement("div"); p.className="ver new";
+    const pt = document.createElement("div"); pt.textContent = b.proposed;
+    p.appendChild(pt); body.appendChild(p);
+  }
+
+  const o = document.createElement("div"); o.className="ver old";
+  const ol = document.createElement("div"); ol.className="ver-l";
+  ol.textContent = rewritten ? "What you wrote" : "Your line";
+  const ot = document.createElement("div"); ot.textContent = b.original;
+  o.append(ol,ot); body.appendChild(o);
+
+  if(b.flag){
+    const f = document.createElement("div"); f.className="flag";
+    const lab = document.createElement("b"); lab.textContent="Needs evidence";
+    const q = document.createElement("div"); q.textContent = b.flag;
+    const inp = document.createElement("input"); inp.type="text";
+    inp.placeholder = "Your answer — a real number you could defend in an interview";
+    inp.value = b.answer;
+    inp.oninput = e => { b.answer = e.target.value; };
+    f.append(lab,q,inp); body.appendChild(f);
+  }
+
+  // actions
+  const acts = document.createElement("div"); acts.className="acts";
+  const mk = (txt, val, cls) => {
+    const a=document.createElement("button"); a.className="act"+(b.decision===val?" "+cls:"");
+    a.textContent=txt;
+    a.onclick = ()=>{
+      b.decision = val;
+      if(val==="edit"){ b.edited = b.edited || (b.proposed||b.original); }
+      render();
+    };
+    return a;
+  };
+  if(b.verdict==="cut"){
+    acts.append(mk("Cut it","reject","sel-r"), mk("Keep it anyway","accept","sel-a"), mk("Edit","edit","sel-e"));
+  }else{
+    acts.append(mk("Accept","accept","sel-a"), mk("Edit","edit","sel-e"), mk("Reject","reject","sel-r"));
+  }
+  body.appendChild(acts);
+
+  if(b.decision==="edit"){
+    const eb = document.createElement("div"); eb.className="edit-box show";
+    const ta = document.createElement("textarea");
+    ta.value = b.edited; ta.oninput = e=>{ b.edited = e.target.value; grow(ta); };
+    eb.appendChild(ta); body.appendChild(eb); setTimeout(()=>grow(ta),0);
+  }
+
+  w.append(h,body);
+
+  // The card rides in a shell so something can be revealed behind it as it
+  // slides. Buttons stay — swipe is a faster path for touch, not the only one.
+  const shell = document.createElement("div"); shell.className="blt-shell";
+  const bg = document.createElement("div"); bg.className="sw-bg";
+  const yes = document.createElement("span"); yes.className="yes"; yes.textContent="Accept";
+  const no  = document.createElement("span"); no.className="no";  no.textContent="Reject";
+  bg.append(yes,no);
+  shell.append(bg,w);
+  makeSwipeable(shell, w, bg, b);
+  return shell;
+}
+
+/* ============ export ============ */
+function finalText(b){
+  if(b.decision==="reject") return null;
+  if(b.decision==="edit") return (b.edited||"").trim() || null;
+  if(b.verdict==="cut") return b.decision==="accept" ? b.original : null;
+  let t = (b.verdict==="keep") ? b.original : (b.proposed || b.original);
+  return t;
+}
+
+function buildOutput(){
+  const map = new Map();
+  S.bullets.forEach(b=> map.set(b.bi, finalText(b)));
+  const lines=[]; let lastBlank=false;
+  S.blocks.forEach((blk,i)=>{
+    if(blk.type==="bullet"){
+      const t = map.get(i);
+      if(t){ lines.push("- "+t); lastBlank=false; }
+      return;
+    }
+    if(blk.type==="blank"){ if(!lastBlank){ lines.push(""); lastBlank=true; } return; }
+    if(blk.type==="heading"){
+      if(lines.length && !lastBlank) lines.push("");
+      lines.push(blk.text.toUpperCase()); lastBlank=false; return;
+    }
+    lines.push(blk.text); lastBlank=false;
+  });
+  return lines.join("\n").replace(/\n{3,}/g,"\n\n").trim()+"\n";
+}
+
+function renderExport(){
+  $("out").textContent = buildOutput();
+
+  const acc = S.bullets.filter(b=>b.decision==="accept" && b.verdict==="rewrite").length;
+  const ed  = S.bullets.filter(b=>b.decision==="edit").length;
+  const rej = S.bullets.filter(b=>b.decision==="reject").length;
+  const role = $("roleIn").value.trim();
+  $("exSub").textContent = "Tailored to " + (role||"your target role") +
+    (($("coIn").value.trim())? " at "+$("coIn").value.trim() : "") +
+    ". Every line below is one you approved.";
+
+  const L = $("logList"); L.innerHTML="";
+  const add = (label, rest) => {
+    const li=document.createElement("li"); const b=document.createElement("b");
+    b.textContent=label; li.append(b, document.createTextNode(" "+rest)); L.appendChild(li);
+  };
+  add(acc+" rewrites accepted.", "Wording changed; the underlying facts did not.");
+  if(ed) add(ed+" bullets you edited yourself.", "Your wording was used verbatim.");
+  if(rej) add(rej+" changes rejected.", "Those bullets kept your original wording or were removed.");
+  const answered = S.bullets.filter(b=>b.flag && b.answer.trim()).length;
+  if(answered) add(answered+" evidence questions answered.", "Add these numbers into the bullets above before sending.");
+  add("Source of every fact:", "your original résumé and the facts you supplied. Nothing was invented.");
+
+  const open = S.bullets.filter(b=> b.flag && !b.answer.trim() && b.decision!=="reject");
+  const oc = $("openCard"), ol = $("openList"); ol.innerHTML="";
+  if(open.length){
+    oc.classList.remove("is-hidden");
+    open.forEach(b=>{
+      const li=document.createElement("li"); const n=document.createElement("b");
+      n.textContent="Bullet "+b.n+":"; li.append(n, document.createTextNode(" "+b.flag)); ol.appendChild(li);
+    });
+  }else oc.classList.add("is-hidden");
+}
+
+/* ============ LinkedIn step ============ */
+const JUNK_SKILL = /^(hard ?work(er|ing)?|team ?player|detail[- ]oriented|communication|teamwork|time management|organized|motivated|passionate|fast learner|problem[- ]solving|leadership|microsoft word|word|ms word)$/i;
+
+function approvedLines(){
+  const out=[];
+  S.bullets.forEach(b=>{ const t=finalText(b); if(t) out.push("["+b.section+"] "+t); });
+  return out;
+}
+function resumeSkills(){
+  // pull the résumé's own skills block, then add posting terms the résumé actually supports
+  const found=[];
+  let inSkills=false;
+  S.blocks.forEach(b=>{
+    if(b.type==="heading"){ inSkills = /skills/i.test(b.text); return; }
+    if(inSkills && (b.type==="text"||b.type==="bullet")){
+      b.text.split(/[,;|•]/).forEach(s=>{
+        const v=s.trim().replace(/\.$/,"");
+        if(v && v.length<34 && !JUNK_SKILL.test(v)) found.push(v);
+      });
+    }
+  });
+  const seen=new Set(found.map(s=>s.toLowerCase()));
+  const rtext=$("resumeIn").value;
+  S.gaps.hit.forEach(t=>{
+    if(seen.has(t) || JUNK_SKILL.test(t) || t.length<3) return;
+    const titled = t.replace(/\b\w/g,c=>c.toUpperCase());
+    // a one-word term is only a skill name if the résumé itself capitalises it
+    // (Excel, Canva, SQL) — otherwise it is a fragment of a phrase ("social", "media")
+    if(!t.includes(" ") && rtext.indexOf(titled)<0 && rtext.indexOf(t.toUpperCase())<0) return;
+    found.push(titled); seen.add(t); titled.split(" ").forEach(p=>seen.add(p.toLowerCase()));
+  });
+  return found.slice(0,24);
+}
+
+function liPrompt(){
+  const titles = $("liTitles").value.trim() || $("roleIn").value.trim() || "entry-level roles";
+  const loc = $("liLoc").value.trim() || "not stated";
+  const now = $("liNow").value.trim();
+  return [
+"You are ResumeRise. Convert an APPROVED résumé into LinkedIn profile content.",
+"",
+"THE RULE: every fact must already appear in the approved résumé content or the facts below.",
+"Never invent an employer, number, date, tool, credential or skill. Only list a skill if the",
+"résumé shows the person actually used it — this field is a filter recruiters search, and a",
+"skill they cannot back up gets caught in the screen.",
+"",
+"TARGET JOB TITLES: "+titles,
+"LOCATION: "+loc,
+now ? "THEIR CURRENT HEADLINE: "+now : "THEIR CURRENT HEADLINE: not supplied",
+"",
+"TARGET JOB POSTING (use its vocabulary where the person's work genuinely matches):",
+$("jobIn").value.trim().slice(0,4000),
+"",
+"APPROVED RÉSUMÉ CONTENT:",
+approvedLines().join("\n").slice(0,6000),
+"",
+$("factsIn").value.trim() ? "VERIFIED FACTS:\n"+$("factsIn").value.trim().slice(0,2000) : "VERIFIED FACTS: none beyond the résumé.",
+"",
+"Return ONLY valid JSON in exactly this shape:",
+'{"headlines":["option 1","option 2","option 3"],',
+' "about":"first-person About section",',
+' "skills":["skill","skill"],',
+' "openToWork":{"titles":["..."],"location":"...","workplaceType":"...","timing":"..."},',
+' "searches":[{"query":"...","surfaces":true,"why":"...","fix":""}]}',
+"",
+"Field rules:",
+"- headlines: 3 options, each under 220 characters. Say what they do and what they want, in words a recruiter searches. Never \"Aspiring\" or \"Passionate about\". Never just \"Student at X\".",
+"- about: first person, under 1200 characters, 3 short paragraphs — what they do with ONE concrete piece of evidence, what they are looking for, how to reach them. Real voice, no brochure language.",
+"- skills: up to 18, ordered, the 3 most relevant to the target titles FIRST. Only genuinely evidenced skills. Exclude generic traits like teamwork or detail-oriented, which nobody filters on.",
+"- openToWork.workplaceType: one of On-site, Hybrid, Remote, or a combination. timing: a short phrase like \"Immediately\" or \"Summer 2026\".",
+"- searches: 5 to 7 realistic recruiter searches for these target titles, e.g. '\"marketing analyst\" AND Excel AND \"New York\"'. Set surfaces to true only if the profile content above genuinely satisfies EVERY term. If false, why = the term they fail on, and fix = an honest fix, which may be \"not a fix — this skill is missing, go acquire it or drop this search\". Never suggest claiming something untrue."
+  ].join("\n");
+}
+
+function liLocal(){
+  const titles = ($("liTitles").value.trim() || $("roleIn").value.trim() || "entry-level roles");
+  const loc = $("liLoc").value.trim() || "add your metro area";
+  const sk = resumeSkills();
+  const top = sk.slice(0,3).join(", ");
+  const grad = (($("resumeIn").value.match(/\b(?:Expected\s+)?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(20\d\d)\b/i)||[])[1]) || "";
+  const first = titles.split(",")[0].trim();
+  const heads = [
+    first + (top? ", "+top : "") + (grad? ". Graduating "+grad : ""),
+    (top? top+". " : "") + "Looking for " + first + " roles" + (grad? ", "+grad+" grad" : ""),
+    first + " in training" + (top? " | "+top : "") + (loc!=="add your metro area"? " | "+loc : "")
+  ].map(h=>h.slice(0,220));
+
+  const searches = [];
+  const base = '"'+first.toLowerCase()+'"';
+  const rl = $("resumeIn").value.toLowerCase();
+  searches.push({query:base, surfaces: rl.includes(first.toLowerCase()), why:"your profile never uses this exact title", fix:"put the target title in your headline"});
+  S.gaps.hit.slice(0,3).forEach(t=> searches.push({query:base+" AND "+t, surfaces:true, why:"", fix:""}));
+  S.gaps.miss.slice(0,3).forEach(t=> searches.push({query:base+" AND "+t, surfaces:false, why:"“"+t+"” does not appear anywhere in your résumé", fix:"only add it if you have genuinely done it — otherwise this search is not yours"}));
+
+  return {
+    headlines: heads,
+    about: "",
+    skills: sk,
+    openToWork: {titles: titles.split(",").map(s=>s.trim()).filter(Boolean), location: loc, workplaceType:"set this on LinkedIn", timing:"set this on LinkedIn"},
+    searches: searches.slice(0,7),
+    local: true
+  };
+}
+
+async function buildLinkedIn(){
+  if(!S.bullets.length){ $("liErr").textContent="Run the résumé analysis first — this builds from the bullets you approved."; $("liErr").classList.add("show"); return; }
+  $("liErr").classList.remove("show");
+  $("liRun").disabled=true; $("liRunTxt").textContent="Building…"; $("liProg").classList.add("show");
+
+  let data=null;
+  if(S.ai){
+    try{
+      $("liProgTxt").textContent="Claude is converting your approved bullets into profile content…";
+      const sample = await window.claude.use("sample");
+      data = await sample.json(liPrompt(), {modelTier:"default"});
+      if(!data || !Array.isArray(data.headlines)) throw new Error("bad shape");
+    }catch(e){
+      data = liLocal();
+      $("liErr").textContent = (e && e.code==="rate_limited")
+        ? "Claude is rate limited, so these are filled-in templates rather than written copy. The skills and searches below are still real."
+        : "The AI write-up didn't come back cleanly, so these are filled-in templates. The skills and searches below are still real.";
+      $("liErr").classList.add("show");
+    }
+  }else{
+    data = liLocal();
+  }
+
+  $("liProg").classList.remove("show");
+  $("liRun").disabled=false; $("liRunTxt").textContent="Rebuild";
+  renderLinkedIn(data);
+}
+
+function cpy(get){
+  const b=document.createElement("button"); b.className="cpy"; b.textContent="Copy";
+  b.onclick=async()=>{
+    try{ await navigator.clipboard.writeText(get()); b.textContent="Copied"; toast("Copied");
+         setTimeout(()=>{b.textContent="Copy";},1400); }
+    catch(e){ toast("Couldn't copy — select it manually"); }
+  };
+  return b;
+}
+function liCard(title, hint){
+  const c=document.createElement("div"); c.className="card";
+  const l=document.createElement("span"); l.className="lbl"; l.textContent=title; c.appendChild(l);
+  if(hint){ const p=document.createElement("p"); p.className="hint"; p.style.margin="0"; p.textContent=hint; c.appendChild(p); }
+  return c;
+}
+
+function renderLinkedIn(d){
+  const host=$("liOut"); host.innerHTML="";
+
+  // order of operations
+  const ord = document.createElement("div"); ord.className="note"; ord.style.margin="0 0 16px";
+  const ob=document.createElement("b"); ob.textContent="Do these in order. ";
+  ord.append(ob, document.createTextNode("Headline first — it is the line under your name everywhere on LinkedIn, and the single highest-value edit. Then skills, then Open to Work, then About. Recommendations shift over days, not instantly."));
+  host.appendChild(ord);
+
+  // headlines
+  if(d.headlines && d.headlines.length){
+    const c=liCard("Pick a headline", "220 characters max. The front half is what people actually see.");
+    const now=$("liNow").value.trim();
+    if(now){
+      const o=document.createElement("div"); o.className="opt"; o.style.borderStyle="dashed";
+      const t=document.createElement("div"); t.className="t"; t.style.color="var(--muted-2)";
+      t.textContent="Now: "+now;
+      o.appendChild(t); c.appendChild(o);
+    }
+    d.headlines.slice(0,3).forEach(h=>{
+      if(typeof h!=="string"||!h.trim()) return;
+      const o=document.createElement("div"); o.className="opt";
+      const w=document.createElement("div"); w.className="t";
+      const t=document.createElement("div"); t.textContent=h;
+      const n=document.createElement("div"); n.className="cnt"; n.textContent=h.length+" / 220";
+      w.append(t,n); o.append(w, cpy(()=>h)); c.appendChild(o);
+    });
+    host.appendChild(c);
+  }
+
+  // skills
+  if(Array.isArray(d.skills) && d.skills.length){
+    const sk=d.skills.filter(s=>typeof s==="string"&&s.trim()&&!JUNK_SKILL.test(s.trim())).slice(0,18);
+    const c=liCard("Skills, in this order", "The top three show on your profile. This is the field recruiters filter on, so only list what you have genuinely done.");
+    const ch=document.createElement("div"); ch.className="chips"; ch.style.marginTop="12px";
+    sk.forEach((s,i)=>{ const e=document.createElement("span"); e.className="chip"+(i<3?" hit sk-top":""); e.textContent=s; ch.appendChild(e); });
+    c.appendChild(ch);
+    const bar=document.createElement("div"); bar.className="bar"; bar.style.marginTop="14px";
+    const sp=document.createElement("div"); sp.className="sp"; bar.appendChild(sp);
+    bar.appendChild(cpy(()=>sk.join("\n"))); c.appendChild(bar);
+    host.appendChild(c);
+  }
+
+  // open to work
+  if(d.openToWork){
+    const o=d.openToWork;
+    const c=liCard("Open to Work", "Settings → Open to Work. This is the most direct signal you can send, and the one most people set once and forget.");
+    const dl=document.createElement("dl"); dl.className="kv";
+    const add=(k,v)=>{ if(!v) return; const dt=document.createElement("dt"); dt.textContent=k;
+      const dd=document.createElement("dd"); dd.textContent=Array.isArray(v)?v.join(", "):String(v); dl.append(dt,dd); };
+    add("Job titles", o.titles); add("Location", o.location);
+    add("Workplace", o.workplaceType); add("Start", o.timing);
+    c.appendChild(dl);
+    const bar=document.createElement("div"); bar.className="bar"; bar.style.marginTop="14px";
+    const sp=document.createElement("div"); sp.className="sp"; bar.appendChild(sp);
+    bar.appendChild(cpy(()=> (Array.isArray(o.titles)?o.titles.join(", "):"") ));
+    c.appendChild(bar); host.appendChild(c);
+  }
+
+  // about
+  if(typeof d.about==="string" && d.about.trim()){
+    const c=liCard("About", "First person. Only the first two lines show before “see more”, so the hook is up front.");
+    const o=document.createElement("div"); o.className="opt";
+    const w=document.createElement("div"); w.className="t mono";
+    const t=document.createElement("div"); t.textContent=d.about.trim();
+    const n=document.createElement("div"); n.className="cnt"; n.textContent=d.about.trim().length+" characters";
+    w.append(t,n); o.append(w, cpy(()=>d.about.trim())); c.appendChild(o); host.appendChild(c);
+  }else if(d.local){
+    const c=liCard("About", "");
+    const p=document.createElement("p"); p.className="hint"; p.style.margin="10px 0 0";
+    p.textContent="Claude writes this section — it needs real sentences, not a template. Turn on AI rewriting and rebuild, or write it yourself: what you do with one concrete piece of evidence, what you are looking for, and how to reach you.";
+    c.appendChild(p); host.appendChild(c);
+  }
+
+  // search test
+  if(Array.isArray(d.searches) && d.searches.length){
+    const c=liCard("Would a recruiter find you?", "Searches a recruiter hiring for these titles would plausibly run, checked against your profile content.");
+    const tb=document.createElement("table"); tb.className="st";
+    const hr=document.createElement("tr");
+    ["Search","Found","Why not","Fix"].forEach(h=>{ const th=document.createElement("th"); th.textContent=h; hr.appendChild(th); });
+    tb.appendChild(hr);
+    d.searches.slice(0,8).forEach(s=>{
+      if(!s||typeof s.query!=="string") return;
+      const tr=document.createElement("tr");
+      const q=document.createElement("td"); q.className="q"; q.textContent=s.query;
+      const f=document.createElement("td"); f.className=s.surfaces?"y":"n"; f.textContent=s.surfaces?"yes":"no";
+      const w=document.createElement("td"); w.textContent=s.surfaces?"—":(s.why||"");
+      const x=document.createElement("td"); x.textContent=s.surfaces?"—":(s.fix||"");
+      tr.append(q,f,w,x); tb.appendChild(tr);
+    });
+    c.appendChild(tb);
+    const hits=d.searches.filter(s=>s&&s.surfaces).length;
+    const p=document.createElement("p"); p.className="hint"; p.style.marginTop="14px";
+    p.textContent="You surface in "+hits+" of "+d.searches.length+". Where the answer is no because you lack the skill, the fix is not to claim it — it is a different target, or a real skill to go get.";
+    c.appendChild(p);
+    host.appendChild(c);
+  }
+
+  host.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+/* ============ checking a posting ============
+   Two things kill an application before it is written, and neither shows at a
+   glance: the deadline quietly passed, or the programme wants a graduation year
+   you are not in. Both are in the text, so both can be checked here. */
+
+const MONTHS = {january:0,jan:0,february:1,feb:1,march:2,mar:2,april:3,apr:3,may:4,june:5,jun:5,
+  july:6,jul:6,august:7,aug:7,september:8,sept:8,sep:8,october:9,oct:9,november:10,nov:10,december:11,dec:11};
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+// Every date in the text, with where it sat, so nearby words can say what it means.
+function findDates(txt){
+  const out=[];
+  const re = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})?,?\s*(20\d\d)\b/gi;
+  let m;
+  while((m=re.exec(txt))){
+    const mi = MONTHS[m[1].toLowerCase().replace(/\.$/,"")];
+    if(mi===undefined) continue;
+    out.push({i:m.index, text:m[0], y:+m[3], m:mi, d:m[2]?+m[2]:1});
+  }
+  const num = /\b(\d{1,2})\/(\d{1,2})\/(20\d\d)\b/g;
+  while((m=num.exec(txt))) out.push({i:m.index, text:m[0], y:+m[3], m:+m[1]-1, d:+m[2]});
+  return out.sort((a,b)=>a.i-b.i);
+}
+const asDate = d => new Date(d.y, d.m, d.d);
+const prettyDate = d => MONTH_NAMES[d.m]+" "+d.y;
+
+function parseGrad(str){
+  const d = findDates(String(str||""));
+  if(d.length) return d[0];
+  const y = String(str||"").match(/\b(20\d\d)\b/);
+  return y ? {y:+y[1], m:4, d:1, text:y[1]} : null;   // bare year reads as spring
+}
+
+// Deadlines are phrased a dozen ways. The last branch is the workhorse: an
+// "appl..."/"submi..." word, a few words of filler, then "by" — which catches
+// "Applications must be submitted by 25 September" without listing every form.
+const DEADLINE_WORDS = /(deadline|last day to apply|closing date|closes? on|accepted until|(?:appl\w+|submi\w+|receiv\w+)[^.\n]{0,34}?\bby\b|\bdue\b)/gi;
+const GRAD_WORDS = /(graduat\w*|class of|degree completion|complete .{0,20}degree)/gi;
+
+// A date means nothing on its own; what matters is the words just before it.
+function nearest(dates, txt, wordRe, window){
+  const hits=[]; let m; wordRe.lastIndex=0;
+  while((m=wordRe.exec(txt))){
+    const at=m.index;
+    dates.forEach(d=>{ const gap=d.i-at; if(gap>=0 && gap<(window||140)) hits.push({date:d, cue:m[0], gap:gap}); });
+  }
+  hits.sort((a,b)=>a.gap-b.gap);
+  return hits;
+}
+
+function checkPosting(txt, gradStr){
+  const now = new Date();
+  const dates = findDates(txt);
+  const grad = parseGrad(gradStr);
+  const res = {deadline:null, deadlinePassed:null, window:null, eligible:null, notes:[], matched:[], missing:[]};
+
+  // deadline
+  const dl = nearest(dates, txt, DEADLINE_WORDS, 160);
+  if(dl.length){
+    const d = dl[0].date;
+    res.deadline = d;
+    res.deadlinePassed = asDate(d) < new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  // graduation window: two dates close to a graduation cue reads as a range
+  const gr = nearest(dates, txt, GRAD_WORDS, 120);
+  if(gr.length){
+    const near = gr.slice(0,4).map(h=>h.date).sort((a,b)=>asDate(a)-asDate(b));
+    const uniq = near.filter((d,i)=> i===0 || asDate(d)-asDate(near[i-1]) !== 0);
+    if(uniq.length>=2){
+      res.window = {from:uniq[0], to:uniq[uniq.length-1]};
+    }else if(uniq.length===1){
+      res.window = {from:uniq[0], to:uniq[0]};
+    }
+    if(res.window && grad){
+      const g = asDate(grad), a = asDate(res.window.from), b = asDate(res.window.to);
+      // a single stated date is a target year, not a hard boundary
+      res.eligible = (res.window.from===res.window.to)
+        ? (grad.y === res.window.from.y)
+        : (g >= new Date(a.getFullYear(),a.getMonth(),1) && g <= new Date(b.getFullYear(),b.getMonth()+1,0));
+    }
+  }
+
+  // requirements, reusing the keyword engine from the résumé side
+  const resume = $("resumeIn").value + "\n" + $("factsIn").value;
+  if(resume.trim()){
+    const g = keywordGap(txt, resume);
+    res.matched = g.hit.slice(0,10);
+    res.missing = g.miss.slice(0,10);
+  }else{
+    res.notes.push("Add your résumé on step one and this will also check the requirements against your experience.");
+  }
+  return res;
+}
+
+function verdictOf(r){
+  if(r.deadlinePassed) return {k:"no", t:"Closed", why:"The deadline has passed."};
+  if(r.eligible===false) return {k:"no", t:"Not eligible", why:"Your graduation date is outside the window this posting asks for."};
+  if(r.missing.length > r.matched.length && r.matched.length<3)
+    return {k:"maybe", t:"Stretch", why:"Little of what this posting asks for appears in your résumé yet."};
+  return {k:"yes", t:"Worth applying", why:"Nothing rules you out, and your experience overlaps what it asks for."};
+}
+
+const HS_CHECKED = [];
+
+function renderCheck(r, title){
+  const host=$("hsOut"); host.innerHTML="";
+  const v = verdictOf(r);
+  const card=document.createElement("div"); card.className="card";
+
+  const h=document.createElement("div"); h.className="verdict "+v.k;
+  const t=document.createElement("div"); t.className="vt"; t.textContent=v.t;
+  const w=document.createElement("div"); w.className="vw"; w.textContent=v.why;
+  h.append(t,w); card.appendChild(h);
+
+  const dl=document.createElement("dl"); dl.className="kv"; dl.style.marginTop="1.2rem";
+  const add=(k,val)=>{ const dt=document.createElement("dt"); dt.textContent=k;
+    const dd=document.createElement("dd"); dd.textContent=val; dl.append(dt,dd); };
+
+  add("Deadline", r.deadline
+    ? prettyDate(r.deadline)+(r.deadlinePassed?" — passed":" — still open")
+    : "not stated in the text");
+  if(r.window){
+    const win = (r.window.from===r.window.to) ? prettyDate(r.window.from)
+      : prettyDate(r.window.from)+" to "+prettyDate(r.window.to);
+    add("Wants graduates", win + (r.eligible===false ? " — you are outside this" : (r.eligible===true ? " — you fit" : "")));
+  }else{
+    add("Graduation window", "not stated in the text");
+  }
+  card.appendChild(dl);
+
+  if(r.matched.length || r.missing.length){
+    const l=document.createElement("p"); l.className="lbl"; l.style.margin="1.4rem 0 0";
+    l.textContent="What it asks for, against your résumé"; card.appendChild(l);
+    const ch=document.createElement("div"); ch.className="chips";
+    r.matched.forEach(x=>{const e=document.createElement("span");e.className="chip hit";e.textContent=x;ch.appendChild(e);});
+    r.missing.forEach(x=>{const e=document.createElement("span");e.className="chip miss";e.textContent=x;ch.appendChild(e);});
+    card.appendChild(ch);
+    const hint=document.createElement("p"); hint.className="hint";
+    hint.textContent="Green already appears in your résumé. Red does not — only claim one if you have genuinely done it.";
+    card.appendChild(hint);
+  }
+  r.notes.forEach(n=>{ const p=document.createElement("p"); p.className="hint"; p.textContent=n; card.appendChild(p); });
+
+  const bar=document.createElement("div"); bar.className="bar";
+  const sp=document.createElement("div"); sp.className="sp"; bar.appendChild(sp);
+  const save=document.createElement("button"); save.className="btn btn-s"; save.textContent="Keep this one";
+  save.onclick=()=>{
+    HS_CHECKED.push({title:title||"Untitled posting", source:$("hsSource").value.trim()||"", v:v, r:r});
+    renderHsList(); toast("Added to your list");
+  };
+  bar.appendChild(save); card.appendChild(bar);
+  host.appendChild(card);
+  host.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function renderHsList(){
+  const card=$("hsListCard"), host=$("hsList"); host.innerHTML="";
+  if(!HS_CHECKED.length){ card.classList.add("is-hidden"); return; }
+  card.classList.remove("is-hidden");
+  HS_CHECKED.forEach(x=>{
+    const row=document.createElement("div"); row.className="hs-row";
+    const dot=document.createElement("span"); dot.className="hs-dot "+x.v.k;
+    const t=document.createElement("span"); t.className="hs-t"; t.textContent=x.title;
+    const s=document.createElement("span"); s.className="hs-s";
+    s.textContent = x.v.t + (x.source? " · "+x.source : "");
+    row.append(dot,t,s); host.appendChild(row);
+  });
+}
+
+function hsTitleOf(txt){
+  const first = txt.split("\n").map(l=>l.trim()).filter(Boolean)[0] || "";
+  return first.slice(0,90);
+}
+
+/* ============ wiring ============ */
+$("to1").onclick = ()=>{
+  if(!$("resumeIn").value.trim()){ toast("Paste your résumé first"); return; }
+  go(1);
+};
+$("run").onclick = analyze;
+$("to3").onclick = ()=>{ renderExport(); go(3); };
+$("to4").onclick = ()=>{
+  if(!$("liTitles").value.trim()) $("liTitles").value = $("roleIn").value.trim();
+  if(!$("liLoc").value.trim()){
+    const m = $("resumeIn").value.match(/^\s*([A-Z][a-zA-Z .'-]+,\s*[A-Z]{2})\b/m);
+    if(m) $("liLoc").value = m[1].trim();
+  }
+  go(4);
+};
+$("liRun").onclick = buildLinkedIn;
+$("to5").onclick = ()=> go(5);
+$("hsRun").onclick = ()=>{
+  const txt=$("hsIn").value.trim();
+  const e=$("hsErr");
+  if(!txt){ e.textContent="Paste the posting first — the dates and requirements are what this reads."; e.classList.add("show"); return; }
+  if(!$("gradWhen").value.trim()){ e.textContent="Add when you graduate, so the eligibility window can be checked."; e.classList.add("show"); return; }
+  e.classList.remove("show");
+  renderCheck(checkPosting(txt, $("gradWhen").value), hsTitleOf(txt));
+};
+$("hsCopy").onclick = async ()=>{
+  const md = "# Postings checked\n\n" + HS_CHECKED.map(x=>
+    "- **"+x.title+"** — "+x.v.t+(x.source?" ("+x.source+")":"")+". "+x.v.why).join("\n") + "\n";
+  try{ await navigator.clipboard.writeText(md); toast("List copied"); }
+  catch(err){ toast("Couldn't copy — select the text instead"); }
+};
+$("hsDemo").onclick = ()=>{
+  $("gradWhen").value = "May 2027";
+  $("hsSource").value = "Handshake";
+  $("hsIn").value = HS_EXAMPLE;
+  growAll();
+  toast("Example loaded");
+};
+$("acceptAll").onclick = ()=>{
+  S.bullets.forEach(b=>{ if(b.decision==="pending") b.decision = b.verdict==="cut" ? "reject" : "accept"; });
+  render(); toast("All pending changes accepted");
+};
+$("restart").onclick = ()=>{
+  if(!confirmish()) return;
+  S.bullets=[]; S.blocks=[]; S.ran=false; S.summary="";
+  ["resumeIn","jobIn","factsIn","roleIn","coIn"].forEach(i=>$(i).value=""); growAll();
+  go(0);
+};
+function confirmish(){ return true; }
+
+function showErr(m){ const e=$("err"); e.textContent=m; e.classList.add("show"); }
+function hideErr(){ $("err").classList.remove("show"); }
+
+/* copy + download */
+$("copy").onclick = async ()=>{
+  try{ await navigator.clipboard.writeText(buildOutput()); toast("Résumé copied to clipboard"); }
+  catch(e){ toast("Couldn't copy — select the text and copy manually"); }
+};
+$("dl").onclick = async ()=>{
+  const name = ($("roleIn").value.trim()||"resume").replace(/[^a-z0-9]+/gi,"-").toLowerCase();
+  const file = "resumerise-"+name+".txt", text = buildOutput();
+  // Inside Claude the host saves the file for us; on ordinary web hosting
+  // (GitHub Pages, say) there is no such host, so fall back to a plain blob
+  // link, which the browser handles on its own.
+  try{
+    const d = window.claude ? await window.claude.use("downloads") : null;
+    if(d){ await d.save({filename:file, data:text}); toast("Saved"); return; }
+  }catch(e){ /* refused or unavailable — try the ordinary route below */ }
+  try{
+    const url = URL.createObjectURL(new Blob([text], {type:"text/plain"}));
+    const a = document.createElement("a");
+    a.href = url; a.download = file; document.body.appendChild(a); a.click();
+    a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    toast("Saved");
+  }catch(e){ toast("Couldn't download here — use Copy text instead"); }
+};
+
+/* file input + drop */
+const drop=$("drop"), fileIn=$("file");
+drop.onclick = ()=> fileIn.click();
+fileIn.onchange = e=>{ const f=e.target.files[0]; if(f) readFile(f); };
+["dragenter","dragover"].forEach(ev=> drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=> drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop", e=>{ const f=e.dataTransfer.files[0]; if(f) readFile(f); });
+/* ---- importing PDF and Word ----
+   Both are read here in the browser; the file is never uploaded anywhere.
+   The libraries are fetched only when someone actually drops a file, so the
+   page stays light for the common case of pasting text. */
+const CDN = {
+  jszip:"https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
+  pdf:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+  pdfWorker:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"
+};
+const _loaded={};
+function loadScript(url){
+  if(_loaded[url]) return _loaded[url];
+  _loaded[url] = new Promise((ok,bad)=>{
+    const s=document.createElement("script");
+    s.src=url; s.onload=()=>ok(); s.onerror=()=>bad(new Error("blocked"));
+    document.head.appendChild(s);
+  });
+  return _loaded[url];
+}
+
+// Bullet glyphs vary by program; normalise them all to "- " so the résumé
+// parser sees them and each bullet can be reviewed on its own.
+function normalizeBullets(txt){
+  return txt.replace(/\r/g,"").split("\n").map(l=>{
+    const m = l.match(/^\s*[•●▪‣◦·∙※*–—-]\s+(.*)$/);
+    return m ? "- "+m[1].trim() : l.replace(/\s+$/,"");
+  }).join("\n").replace(/\n{3,}/g,"\n\n");
+}
+
+function tags(node,name){
+  const NS="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  let r=node.getElementsByTagNameNS(NS,name);
+  if(!r || !r.length) r=node.getElementsByTagName("w:"+name);
+  return r||[];
+}
+async function docxToText(file){
+  await loadScript(CDN.jszip);
+  const zip = await window.JSZip.loadAsync(file);
+  const entry = zip.file("word/document.xml");
+  if(!entry) throw new Error("not a Word document");
+  const xml = await entry.async("string");
+  const doc = new DOMParser().parseFromString(xml,"application/xml");
+  if(doc.getElementsByTagName("parsererror").length) throw new Error("corrupt document");
+  const out=[];
+  const paras = tags(doc,"p");
+  for(let i=0;i<paras.length;i++){
+    const p=paras[i];
+    let s="";
+    const runs=tags(p,"t");
+    for(let j=0;j<runs.length;j++) s+=runs[j].textContent;
+    if(tags(p,"tab").length && s) s=s.replace(/\s{2,}/g," ");
+    s=s.trim();
+    if(!s){ out.push(""); continue; }
+    // Word keeps the bullet character out of the text and marks the paragraph
+    // as a list item instead, so without this every bullet would arrive as a
+    // plain line and the review step would have nothing to work with.
+    out.push(tags(p,"numPr").length ? "- "+s : s);
+  }
+  return out.join("\n");
+}
+
+async function pdfToText(file){
+  await loadScript(CDN.pdf);
+  const lib = window.pdfjsLib;
+  if(!lib) throw new Error("pdf library unavailable");
+  try{ lib.GlobalWorkerOptions.workerSrc = CDN.pdfWorker; }catch(e){}
+  const pdf = await lib.getDocument({data: await file.arrayBuffer()}).promise;
+  const lines=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const tc = await (await pdf.getPage(i)).getTextContent();
+    // A PDF has no lines, only positioned glyphs — rebuild rows by y position.
+    let cur=null, curY=null;
+    tc.items.forEach(it=>{
+      if(!it.str) return;
+      const y=Math.round(it.transform[5]);
+      if(curY===null || Math.abs(y-curY)>3){ if(cur!==null) lines.push(cur); cur=it.str; curY=y; }
+      else cur += (it.str.startsWith(" ")||cur.endsWith(" ")?"":" ")+it.str;
+    });
+    if(cur!==null) lines.push(cur);
+    if(i<pdf.numPages) lines.push("");
+  }
+  return lines.map(l=>l.replace(/\s+/g," ").trim()).join("\n");
+}
+
+function importNote(msg, warn){
+  const n=$("importNote");
+  n.style.display=""; n.textContent=msg;
+  n.style.color = warn ? "var(--amber)" : "var(--muted-2)";
+}
+
+async function readFile(f){
+  const name=(f.name||"file").toLowerCase();
+  const isPdf  = name.endsWith(".pdf")  || f.type==="application/pdf";
+  const isDocx = name.endsWith(".docx") || /wordprocessingml/.test(f.type||"");
+  const limit = (isPdf||isDocx) ? 12e6 : 800e3;
+  if(f.size>limit){ toast("That file is too large"); return; }
+  if(name.endsWith(".doc") && !isDocx){
+    importNote("Old .doc files can't be read here. Save it as .docx or PDF, or paste the text.",true);
+    toast("Save it as .docx first"); return;
+  }
+
+  importNote("Reading "+f.name+"…");
+  try{
+    let txt;
+    if(isDocx)      txt = await docxToText(f);
+    else if(isPdf)  txt = await pdfToText(f);
+    else            txt = await f.text();
+
+    txt = normalizeBullets(txt).trim();
+    if(!txt){ importNote("That file had no readable text in it. If it's a scanned PDF, paste the text instead.",true); return; }
+
+    $("resumeIn").value = txt; grow($("resumeIn"));
+    const bullets = txt.split("\n").filter(l=>/^\s*-\s+/.test(l)).length;
+    if(bullets){
+      importNote("Loaded "+f.name+" — "+bullets+" bullet points found. Check it read correctly before continuing.");
+    }else{
+      importNote("Loaded "+f.name+", but no bullet points were detected. Put a “- ” at the start of each bullet line so they can be reviewed one at a time.",true);
+    }
+    toast("Loaded "+f.name);
+  }catch(err){
+    const what = isPdf?"PDF":(isDocx?"Word file":"file");
+    importNote("Couldn't read that "+what+" here. Open it, select all, and paste the text into the box instead — that always works.",true);
+    toast("Couldn't read that "+what);
+  }
+}
+
+/* example */
+$("demo").onclick = ()=>{
+  $("resumeIn").value = EX_RESUME;
+  $("jobIn").value = EX_JOB;
+  $("roleIn").value = "Marketing Analyst";
+  $("coIn").value = "Northside Media";
+  $("factsIn").value = EX_FACTS;
+  growAll();
+  toast("Example loaded");
+};
+
+const HS_EXAMPLE = `2027 Marketing Summer Analyst Program
+Morgan Stanley — New York, NY
+Internship, Full-Time · Bachelor's Degree
+
+Morgan Stanley's Marketing Summer Analyst Program is a ten-week programme for
+undergraduates interested in marketing, brand and digital strategy.
+
+Responsibilities
+- Support campaign reporting across email and social channels
+- Build weekly performance summaries in Excel for stakeholder review
+- Help segment audience data and surface insights to the content team
+
+Qualifications
+- Currently enrolled in a bachelor's degree programme
+- Expected graduation date of December 2027 or June 2028
+- Minimum GPA of 3.0
+- Strong Excel skills; familiarity with Google Analytics preferred
+- Comfortable presenting findings to non-technical stakeholders
+
+Expected base pay rate for the role will be $36.06 per hour.
+Applications must be submitted by September 25, 2026.
+To be considered you must apply on the Morgan Stanley website.`;
+
+const EX_RESUME = `ALEX RIVERA
+Bronx, NY | alex.rivera@email.com | (555) 014-2277 | linkedin.com/in/alexrivera
+
+EDUCATION
+Fordham University, Gabelli School of Business, Bronx, NY
+B.S. Business Administration, Marketing — Expected May 2027
+GPA 3.6
+
+EXPERIENCE
+Marketing Intern — Riverbend Nonprofit, New York, NY
+Jun 2025 – Aug 2025
+- Responsible for managing the organization's social media accounts
+- Assisted with planning the annual donor event
+- Helped write the monthly email newsletter
+- Worked on various marketing projects as needed
+
+Sales Associate — Target, Bronx, NY
+Sep 2024 – May 2025
+- Worked as a cashier and helped customers
+- Participated in inventory counts
+
+PROJECTS
+Consumer Behavior Research Project — Fordham, Spring 2025
+- Participated in a group project studying student spending habits
+- Helped analyze the survey data
+
+SKILLS
+Microsoft Word, Excel, PowerPoint, Canva, hard worker, team player, detail-oriented`;
+
+const EX_JOB = `Marketing Analyst — Northside Media
+
+We are looking for an entry-level Marketing Analyst to join our growing audience team.
+
+Responsibilities:
+- Track and report on campaign performance across email and social channels
+- Build weekly dashboards in Excel and Google Sheets for stakeholder reporting
+- Run A/B tests on email subject lines and landing pages
+- Segment audience data and surface insights to the content team
+- Support paid social campaigns on Meta and TikTok
+
+Qualifications:
+- Bachelor's degree in Marketing, Business, Communications or related field
+- Strong Excel skills; SQL exposure a plus
+- Experience with Google Analytics and social media analytics
+- Comfortable presenting findings to non-technical stakeholders
+- Detail-oriented with strong written communication`;
+
+const EX_FACTS = `- The Riverbend Instagram went from about 400 followers to 1,100 while I ran it, over roughly 10 weeks
+- I posted 3 times a week
+- The donor event had around 220 attendees
+- The newsletter went to about 2,500 subscribers
+- I tracked open rates in a Google Sheet each week; open rate went from 18% to 26%
+- Target register: about $4,000 per shift, no till shortages in 9 months
+- The research project surveyed 212 Fordham students; team of 4; I built the survey and did the analysis in Excel`;
+
+/* ============ init ============ */
+drawSteps();
+
+/* One orchestrated moment, once, on first load: a real weak bullet gets struck
+   and replaced. It explains the product faster than a headline can, and it is
+   the only motion here that nobody asked for — so it never repeats. */
+(function openingMark(){
+  const old=$("demoOld"), neu=$("demoNew"), note=$("demoNote");
+  if(!old||!neu||!note) return;
+  const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(still){ old.classList.add("struck"); neu.classList.add("in"); note.classList.add("in"); return; }
+  setTimeout(()=>old.classList.add("struck"), 650);
+  setTimeout(()=>neu.classList.add("in"), 1250);
+  setTimeout(()=>note.classList.add("in"), 1600);
+})();
+(async function initAI(){
+  try{
+    const s = await window.claude.use("sample");
+    if(s){ S.ai=true; $("aiDot").className="dot on"; $("aiTxt").textContent="AI rewriting ready"; }
+    else { S.ai=false; $("aiDot").className="dot off"; $("aiTxt").textContent="local check only"; }
+  }catch(e){
+    S.ai=false; $("aiDot").className="dot off"; $("aiTxt").textContent="local check only";
+  }
+})();
+</script>
+</body>
+</html>
